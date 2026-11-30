@@ -143,11 +143,6 @@ class SDKRelease:
                     f"native/bin/libspatial.{native_platform}.template_release.{arch}.{extension}",
                     "managed/Debug/WolEngine.dll", "managed/Release/WolEngine.dll",
                     "portable/Debug/WolEngine.Core.dll", "portable/Release/WolEngine.Core.dll", "portable/WolEngine.Core.props"}
-        editor = None
-        required = {"WolEngine.props", "GodotApi.props", "native/spatial.gdextension",
-                    f"native/bin/libspatial.{native_platform}.template_release.{arch}.{extension}",
-                    "managed/Debug/WolEngine.dll", "managed/Release/WolEngine.dll",
-                    "portable/Debug/WolEngine.Core.dll", "portable/Release/WolEngine.Core.dll", "portable/WolEngine.Core.props"}
         editors = cls.EDITORS[target]
         with zipfile.ZipFile(archive) as packed:
             members = packed.infolist()
@@ -162,8 +157,12 @@ class SDKRelease:
             expected_release = f"https://github.com/RakuenSoftware/wol-engine-release/releases/tag/runtime-{commit}"
             if manifest.get("release") != expected_release:
                 raise cls.PolicyError("SDK release origin mismatch")
+            # The editor is the SDK's own build tool, and its binary holds the editor's own
+            # C# template. It is qualified by its format, not by the implementation-text rule.
+            editor = manifest.get("editor")
+            required.add(editor)
             files = manifest["files"]
-            if set(names) != set(files) | {"RUNTIME.json"} or not required <= set(files) or manifest.get("editor") not in editors or manifest.get("editor") not in files:
+            if set(names) != set(files) | {"RUNTIME.json"} or not required <= set(files) or editor not in editors:
                 raise cls.PolicyError("SDK file manifest mismatch")
             for member in members:
                 name = member.filename
