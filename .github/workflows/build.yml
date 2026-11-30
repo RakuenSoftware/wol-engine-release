@@ -54,6 +54,10 @@ jobs:
             target: windows-x64
           - os: macos-15
             target: macos-universal
+          - os: ubuntu-22.04
+            target: android-arm64
+          - os: macos-15
+            target: ios-arm64
     runs-on: ${{ matrix.os }}
     env:
       ENGINE_COMMIT: ${{ needs.request.outputs.commit }}
@@ -92,6 +96,12 @@ jobs:
       - name: Install Linux tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y g++ pkg-config patch libx11-dev libxrandr-dev libwayland-dev libxkbcommon0 libxcursor1 libxinerama1 libxi6 libgl1
+      - name: Install the Android NDK
+        if: matrix.target == 'android-arm64'
+        shell: bash
+        run: |
+          sdkmanager "ndk;27.2.12479018" "platform-tools"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Set up Windows compiler
         if: runner.os == 'Windows'
         shell: pwsh
@@ -148,7 +158,7 @@ jobs:
         with:
           path: incoming
           merge-multiple: true
-      - name: Independently audit all three SDKs before publication
+      - name: Independently audit every SDK before publication
         shell: bash
         run: |
           python automation/release.py check-repository --root automation
@@ -158,4 +168,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
-        run: gh release create "runtime-$ENGINE_COMMIT" "$RUNNER_TEMP/release-sdk/"*.zip "$RUNNER_TEMP/release-sdk/"*.sha256 --target "$GITHUB_SHA" --prerelease --title "WoL Engine SDK $ENGINE_COMMIT" --notes 'Native Linux, Windows and universal macOS binary SDKs. All three were qualified and independently audited before publication. No implementation source, compiler logs or debug symbols are included. Compiled binaries remain inspectable.'
+        run: gh release create "runtime-$ENGINE_COMMIT" "$RUNNER_TEMP/release-sdk/"*.zip "$RUNNER_TEMP/release-sdk/"*.sha256 --target "$GITHUB_SHA" --prerelease --title "WoL Engine SDK $ENGINE_COMMIT" --notes 'Native Linux, Windows, universal macOS, Android arm64 and iOS arm64 binary SDKs. Every target was qualified and independently audited before publication. No implementation source, compiler logs or debug symbols are included. Compiled binaries remain inspectable.'

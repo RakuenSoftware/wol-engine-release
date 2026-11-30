@@ -21,7 +21,21 @@ class SDKRelease:
 
     TARGETS = {"linux-x64": ("linux", "x86_64", "so"),
                "windows-x64": ("windows", "x86_64", "dll"),
-               "macos-universal": ("macos", "universal", "dylib")}
+               "macos-universal": ("macos", "universal", "dylib"),
+               "android-arm64": ("android", "arm64", "so"),
+               "ios-arm64": ("ios", "arm64", "dylib")}
+    #: The host editors an SDK may carry. Android cross-compiles from Linux or macOS;
+    #: iOS is built on macOS.
+    EDITORS = {"linux-x64": {"editor/Godot_v4.7.2-stable_mono_linux.x86_64"},
+               "windows-x64": {"editor/Godot_v4.7.2-stable_mono_win64.exe"},
+               "macos-universal": {"editor/Godot.app/Contents/MacOS/Godot"},
+               "android-arm64": {"editor/Godot_v4.7.2-stable_mono_linux.x86_64",
+                                 "editor/Godot.app/Contents/MacOS/Godot"},
+               "ios-arm64": {"editor/Godot.app/Contents/MacOS/Godot"}}
+    #: The binary format each host editor must carry.
+    EDITOR_MAGICS = {"editor/Godot_v4.7.2-stable_mono_linux.x86_64": {b"\x7fELF"},
+                     "editor/Godot_v4.7.2-stable_mono_win64.exe": {b"MZ"},
+                     "editor/Godot.app/Contents/MacOS/Godot": {b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf"}}
     PUBLIC_FILES = {"LICENSE", "README.md", "SECURITY.md", "AGENTS.md", ".gitignore", "release.py",
                     "test_release.py", ".github/sdk-release.json", ".github/workflows/build.yml", ".github/workflows/audit.yml"}
     FORBIDDEN = {".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx", ".gd", ".gdshader", ".gdshaderinc",
@@ -129,10 +143,12 @@ class SDKRelease:
                     f"native/bin/libspatial.{native_platform}.template_release.{arch}.{extension}",
                     "managed/Debug/WolEngine.dll", "managed/Release/WolEngine.dll",
                     "portable/Debug/WolEngine.Core.dll", "portable/Release/WolEngine.Core.dll", "portable/WolEngine.Core.props"}
-        editor = {"linux-x64": "editor/Godot_v4.7.2-stable_mono_linux.x86_64",
-                  "windows-x64": "editor/Godot_v4.7.2-stable_mono_win64.exe",
-                  "macos-universal": "editor/Godot.app/Contents/MacOS/Godot"}[target]
-        required.add(editor)
+        editor = None
+        required = {"WolEngine.props", "GodotApi.props", "native/spatial.gdextension",
+                    f"native/bin/libspatial.{native_platform}.template_release.{arch}.{extension}",
+                    "managed/Debug/WolEngine.dll", "managed/Release/WolEngine.dll",
+                    "portable/Debug/WolEngine.Core.dll", "portable/Release/WolEngine.Core.dll", "portable/WolEngine.Core.props"}
+        editors = cls.EDITORS[target]
         with zipfile.ZipFile(archive) as packed:
             members = packed.infolist()
             names = [m.filename for m in members]
@@ -147,7 +163,7 @@ class SDKRelease:
             if manifest.get("release") != expected_release:
                 raise cls.PolicyError("SDK release origin mismatch")
             files = manifest["files"]
-            if set(names) != set(files) | {"RUNTIME.json"} or not required <= set(files) or manifest.get("editor") != editor:
+            if set(names) != set(files) | {"RUNTIME.json"} or not required <= set(files) or manifest.get("editor") not in editors or manifest.get("editor") not in files:
                 raise cls.PolicyError("SDK file manifest mismatch")
             for member in members:
                 name = member.filename
@@ -220,7 +236,7 @@ class SDKRelease:
                     raise cls.PolicyError("Invalid ELF binary")
                 if suffix == ".dylib" and data[:4] not in {b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf"}:
                     raise cls.PolicyError("Invalid Mach-O binary")
-                if name == editor and target != "windows-x64" and data[:4] not in ({b"\x7fELF"} if target == "linux-x64" else {b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf"}):
+                if name in cls.EDITOR_MAGICS and not any(data.startswith(magic) for magic in cls.EDITOR_MAGICS[name]):
                     raise cls.PolicyError("Invalid editor binary")
                 if name != editor and suffix not in {".dll", ".exe", ".so", ".dylib", ".nupkg", ".png", ".icns", ".car"} and cls.SOURCE_TEXT.search(data):
                     raise cls.PolicyError("Implementation text disguised as an SDK resource")

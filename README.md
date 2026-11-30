@@ -28,7 +28,7 @@ repository's Releases page.
   record. Godot dependency packages are also inspected.
 - Only approved ZIP archives and SHA-256 records reach the artifact service.
   A separate publishing job has no private source credential and independently
-  audits all three platforms before creating a release. Any failed platform or
+  audits every platform before creating a release. Any failed platform or
   audit prevents publication.
 
 SDKs intentionally include empty C# resource identity stubs, engine branding,
@@ -50,7 +50,7 @@ for software that users execute.
    engine tag `runtime-<full commit SHA>` for the reviewed source to build.
 4. Open a PR updating `.github/sdk-release.json` to that exact commit SHA.
    The PR validates the request and publication policy without private source
-   access. Merging it into `main` automatically starts all three native builds.
+   access. Merging it into `main` automatically starts every native build.
    This repository's initial request selects the already-tagged engine revision
    `8fd3e8780c985721730855396de987e59e268fcf`.
    To retry an unpublished revision through a PR, increment the request's
@@ -58,7 +58,7 @@ for software that users execute.
    starts a fresh run without moving the source tag.
    Manual **Build and publish binary SDKs** runs on `main` remain available for
    retries, using the same exact commit SHA.
-   All three native-host SDK jobs must pass. The release contains three ZIP
+   Every SDK job must pass. The release contains one ZIP
    archives and their checksum records; GitHub's automatic source archives
    contain only this public automation repository.
 5. Download those release assets and vendor them into Project Vagrant with its

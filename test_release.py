@@ -60,13 +60,20 @@ class ReleaseBoundaryTests(unittest.TestCase):
 
     def sdk(self, target='linux-x64', extra=None, manifest_extra=None, managed=None):
         platform, arch, extension = SDKRelease.TARGETS[target]
-        editor = {'linux-x64': 'editor/Godot_v4.7.2-stable_mono_linux.x86_64', 'windows-x64': 'editor/Godot_v4.7.2-stable_mono_win64.exe', 'macos-universal': 'editor/Godot.app/Contents/MacOS/Godot'}[target]
-        native = {'linux-x64': b'\x7fELFfixture', 'windows-x64': self.pe, 'macos-universal': b'\xca\xfe\xba\xbefixture'}[target]
+        editor = {'linux-x64': 'editor/Godot_v4.7.2-stable_mono_linux.x86_64',
+                  'windows-x64': 'editor/Godot_v4.7.2-stable_mono_win64.exe',
+                  'macos-universal': 'editor/Godot.app/Contents/MacOS/Godot',
+                  'android-arm64': 'editor/Godot_v4.7.2-stable_mono_linux.x86_64',
+                  'ios-arm64': 'editor/Godot.app/Contents/MacOS/Godot'}[target]
+        native = {'so': b'\x7fELFfixture', 'dll': self.pe, 'dylib': b'\xca\xfe\xba\xbefixture'}[extension]
+        editor_bytes = {'editor/Godot_v4.7.2-stable_mono_linux.x86_64': b'\x7fELFfixture',
+                        'editor/Godot_v4.7.2-stable_mono_win64.exe': self.pe,
+                        'editor/Godot.app/Contents/MacOS/Godot': b'\xca\xfe\xba\xbefixture'}[editor]
         files = {'WolEngine.props': b'<Project/>', 'GodotApi.props': b'<Project/>', 'native/spatial.gdextension': b'[configuration]',
                  f'native/bin/libspatial.{platform}.template_release.{arch}.{extension}': native,
                  'managed/Debug/WolEngine.dll': managed or self.pe, 'managed/Release/WolEngine.dll': managed or self.pe,
                  'portable/WolEngine.Core.props': b'<Project/>', 'portable/Debug/WolEngine.Core.dll': self.pe, 'portable/Release/WolEngine.Core.dll': self.pe,
-                 editor: native, 'runtime/PublicIdentity.cs': b'\n'}
+                 editor: editor_bytes, 'runtime/PublicIdentity.cs': b'\n'}
         files.update(extra or {})
         manifest = {'schema': 1, 'godot': '4.7.2', 'target': target, 'commit': self.commit, 'editor': editor,
                     'release': f'https://github.com/RakuenSoftware/wol-engine-release/releases/tag/runtime-{self.commit}',
