@@ -100,6 +100,7 @@ jobs:
         if: matrix.target == 'android-arm64'
         shell: bash
         run: |
+          yes | sdkmanager --licenses > /dev/null
           sdkmanager "ndk;27.2.12479018" "platform-tools"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Set up Windows compiler
