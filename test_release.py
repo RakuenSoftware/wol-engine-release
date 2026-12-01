@@ -115,11 +115,16 @@ class ReleaseBoundaryTests(unittest.TestCase):
             SDKRelease.check_sdk(self.sdk(extra={'editor/GodotSharp/Tools/nupkgs/Godot.NET.Sdk.4.7.2.nupkg': nested.getvalue()}), self.commit, 'linux-x64')
 
     def test_portable_core_uses_the_same_source_and_symbol_boundary(self):
-        SDKRelease.check_sdk(self.sdk(extra={'portable/WolEngine.PS2.props': b'<Project/>',
+        SDKRelease.check_sdk(self.sdk(extra={'portable/WolEngine.PS1.props': b'<Project/>',
+                                             'portable/Debug/WolEngine.PS1.dll': self.pe,
+                                             'portable/Release/WolEngine.PS1.dll': self.pe,
+                                             'portable/WolEngine.PS2.props': b'<Project/>',
                                              'portable/Debug/WolEngine.PS2.dll': self.pe,
                                              'portable/Release/WolEngine.PS2.dll': self.pe}), self.commit, 'linux-x64')
         for name, payload in [('portable/Release/WolEngine.Core.cs', b'namespace Wol.Engine;'),
                               ('portable/Release/WolEngine.Core.pdb', b'symbols'),
+                              ('portable/Release/WolEngine.PS1.cs', b'namespace Wol.Engine;'),
+                              ('portable/Release/WolEngine.PS1.pdb', b'symbols'),
                               ('portable/Release/WolEngine.PS2.cs', b'namespace Wol.Engine;'),
                               ('portable/Release/WolEngine.PS2.pdb', b'symbols'),
                               ('portable/Release/Extra.dll', self.pe),
