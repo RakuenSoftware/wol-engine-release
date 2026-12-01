@@ -178,7 +178,8 @@ class SDKRelease:
                 if suffix in cls.FORBIDDEN or cls.SECRET_TEXT.search(data):
                     raise cls.PolicyError("Implementation, diagnostics or credentials in SDK")
                 allowed = name in required
-                allowed |= name in {"portable/Debug/WolEngine.PS2.dll", "portable/Release/WolEngine.PS2.dll", "portable/WolEngine.PS2.props"}
+                allowed |= name in {"portable/Debug/WolEngine.PS1.dll", "portable/Release/WolEngine.PS1.dll", "portable/WolEngine.PS1.props",
+                                    "portable/Debug/WolEngine.PS2.dll", "portable/Release/WolEngine.PS2.dll", "portable/WolEngine.PS2.props"}
                 allowed |= bool(re.fullmatch(r"\.dependencies/godot-api/api/(Debug|Release)/GodotSharp(?:Editor)?\.dll", name))
                 allowed |= bool(re.fullmatch(r"licenses/[A-Za-z0-9_.-]+\.(?:txt|md)", name))
                 allowed |= name == "runtime/display/graphics_settings.tscn"
