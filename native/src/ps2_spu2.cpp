@@ -410,7 +410,9 @@ void Ps2Spu2::render(int16_t *out, int frames) {
     }
    }
    int32_t ext[2], dry[2], wet[2];
-   for (int side = 0; side < 2; side++) ext[side] = int32_t(int64_t(external[side]) * volume(c.external_volume[side]) >> 15);
+   // The effect return (EVOL), the previous core's output (AVOL) and sound data input (BVOL) volumes are plain signed
+   // 16-bit values, not the sweep format of the master and voice volumes: 0x7fff is the whole of the signal.
+   for (int side = 0; side < 2; side++) ext[side] = int32_t(int64_t(external[side]) * int16_t(c.external_volume[side]) >> 15);
    // MMIX: bits 11..8 voices (dry L, dry R, wet L, wet R), 7..4 sound data input, 3..0 the previous core's output.
    dry[0] = ((c.mix & 0x800) ? sum_dry[0] : 0) + ((c.mix & 0x008) ? ext[0] : 0);
    dry[1] = ((c.mix & 0x400) ? sum_dry[1] : 0) + ((c.mix & 0x004) ? ext[1] : 0);
@@ -420,7 +422,7 @@ void Ps2Spu2::render(int16_t *out, int frames) {
    if ((c.attributes & 0x80) && !odd_sample) reverb(c, clamp16(wet[0]), clamp16(wet[1]));
    for (int side = 0; side < 2; side++) {
     int32_t mixed = dry[side];
-    if (c.attributes & 0x80) mixed += int32_t(int64_t(c.effect_out[side]) * volume(c.effect_volume[side]) >> 15);
+    if (c.attributes & 0x80) mixed += int32_t(int64_t(c.effect_out[side]) * int16_t(c.effect_volume[side]) >> 15);
     external[side] = clamp16(int32_t(int64_t(clamp16(mixed)) * volume(c.master[side]) >> 15));
    }
   }
