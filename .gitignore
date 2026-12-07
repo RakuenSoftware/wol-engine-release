@@ -40,5 +40,6 @@ Thumbs.db
 /tests/ps2/bin/
 /tests/ps2/obj/
 
-# Local tool worktrees
+# Local tool worktrees and agent instructions
 .aimee/
+AGENTS.md
