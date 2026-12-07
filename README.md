@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # wol-engine (v1 — Public Open-Source Runtime)
 
-One shared Godot 4.7.2 .NET runtime (`AGPL-3.0-only`) for console and classic game ports (Vagrant, Xenogears, SaGa, Wild Arms, Wild Arms 3, EarthBound, and future ports). Games own their application, rules, retail decoders, scenes, content and assets; this repository owns reusable engine behavior. [Repository boundaries](docs/repository_boundaries.md).
+One shared Godot 4.7.2 .NET runtime (`AGPL-3.0-only`) for console and classic game ports (Vagrant, Xenogears, SaGa, Wild Arms, Wild Arms 3, EarthBound, and future ports). Games own their application, rules, retail decoders, scenes, content and assets; this repository owns reusable engine behavior. See [Repository boundaries](docs/repository_boundaries.md) and the full [v1 Interface Reference](docs/v1_interfaces.md).
 
 The shared implementation includes the portable core (`core/WolEngine.Core.csproj`), per-console portable assemblies (`WolEngine.PS1`, `WolEngine.PS2`, `WolEngine.SNES`), native GDExtension services (display mode enumeration, PS1/PS2 audio sandboxes, PS2 GS layout, STR/XA playback), scene transition/resource-retirement (`runtime/SceneManager.cs`), realtime field presentation (`runtime/world/FieldScene.cs`), display/HDR/pixel-art scaling (`runtime/display/`), text presentation (`runtime/ui/`), and the shared [event system](docs/event_system.md) (`core/Flow/`). These implementations have one owner. Games call them directly; no copied engine or game-specific facade is required.
 
