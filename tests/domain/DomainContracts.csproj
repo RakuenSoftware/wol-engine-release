@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <BaseOutputPath>../../.cache/domain-contracts/bin/</BaseOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/WolEngine.Core.csproj" />
+    <Compile Include="../../runtime/world/CameraTrack.cs" />
+    <Compile Include="../../runtime/world/CameraResponse.cs" />
+    <Compile Include="../../runtime/world/CameraFraming.cs" />
+    <Compile Include="../../runtime/world/WalkSurface.cs" />
+    <Compile Include="../../runtime/world/PolygonRegion.cs" />
+    <Compile Include="DomainContracts.cs" />
+    <Compile Include="FlowContracts.cs" />
+    <Compile Include="StateSchemaContracts.cs" />
+    <Compile Include="SynchronousCommandContracts.cs" />
+    <Compile Include="IndexedStateContracts.cs" />
+    <Compile Include="BatchContracts.cs" />
+    <Compile Include="TimedBatchContracts.cs" />
+    <Compile Include="ResultContracts.cs" />
+    <Compile Include="SuspensionContracts.cs" />
+    <Compile Include="LifecycleContracts.cs" />
+    <Compile Include="ReactiveContracts.cs" />
+    <Compile Include="CameraContracts.cs" />
+    <Compile Include="SurfaceContracts.cs" />
+    <Compile Include="InstructionBudgetContracts.cs" />
+    <Reference Include="GodotSharp">
+      <HintPath>../../.dependencies/godot-api/api/Release/GodotSharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

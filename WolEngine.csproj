@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Optimize>true</Optimize>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Wol.Engine</RootNamespace>
+    <AssemblyName>WolEngine</AssemblyName>
+  </PropertyGroup>
+  <Import Project="GodotApi.props" />
+  <ItemGroup>
+    <Compile Remove=".dependencies/**/*.cs;tests/**/*.cs;core/**/*.cs" />
+    <ProjectReference Include="core/WolEngine.Core.csproj" />
+    <Compile Include="tests/ValidateTextPresentation.cs;tests/ValidateInputBindings.cs;tests/ValidateScriptedPlayer.cs;tests/ValidateFieldSurfaces.cs;tests/ValidateRiggedModel.cs" />
+  </ItemGroup>
+</Project>

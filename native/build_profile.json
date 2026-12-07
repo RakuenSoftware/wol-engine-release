@@ -1,0 +1,25 @@
+{
+  "enabled_classes": [
+    "RefCounted",
+    "Geometry3D",
+    "Node3D",
+    "MeshInstance3D",
+    "Mesh",
+    "Skeleton3D",
+    "Skin",
+    "ArrayMesh",
+    "ResourceLoader",
+    "FileAccess",
+    "Script",
+    "SurfaceTool",
+    "StandardMaterial3D",
+    "ShaderMaterial",
+    "Image",
+    "ImageTexture",
+    "VideoStream",
+    "VideoStreamPlayback",
+    "AudioStream",
+    "AudioStreamPlayback",
+    "AudioStreamPlaybackResampled"
+  ]
+}

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Optimize>true</Optimize>
+    <AssemblyName>WolEngine.SNES</AssemblyName>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <EmbedAllSources>false</EmbedAllSources>
+    <PathMap>$(MSBuildProjectDirectory)=/_/engine/core/snes</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The console's own surfaces answer the portable core's contracts. -->
+    <ProjectReference Include="../WolEngine.Core.csproj" />
+  </ItemGroup>
+</Project>

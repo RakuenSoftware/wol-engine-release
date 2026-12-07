@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/PS2/WolEngine.PS2.csproj" />
+    <!-- The console's contracts use the portable core's own hand-written MPEG-2 stream. -->
+    <ProjectReference Include="../core/CoreContracts.csproj" />
+  </ItemGroup>
+</Project>

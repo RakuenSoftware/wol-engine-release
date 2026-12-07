@@ -1,0 +1,3 @@
+[submodule ".dependencies/godot-cpp"]
+	path = .dependencies/godot-cpp
+	url = https://github.com/godotengine/godot-cpp.git
