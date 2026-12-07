@@ -403,6 +403,10 @@ public partial class ValidateFieldSurfaces : Node
             if(portable.SetScreenHold(.5f)!=device||field.ScreenHoldShown!=device||portable.SetScreenHold(1.5f)||portable.SetScreenHold(float.NaN)||portable.SetScreenHold(0)!=device)
                 throw new Exception("The held picture did not show only with a rendering device, or took a bad opacity.");
             portable.StopScreenHold();if(field.ScreenHoldShown)throw new Exception("A stopped held picture still shows.");
+            // The held picture covers the screen pictures and the dialogue (a radar, a window) as the last place left them;
+            // only the screen fade lies over it.
+            if(field.ScreenHold.GetIndex()<=field.DialogueLayer.GetIndex()||field.ScreenHold.GetIndex()>=field.ScreenFade.GetIndex())
+                throw new Exception("The held picture does not lie over the dialogue layer and under the screen fade.");
             if(!portable.ShowScreenQuads("display_blend",new[]{new PortableScreenQuad("",new(0,0),new(16,16),Tint:new(0.1f,0.2f,0.3f,0.9f),Blend:"display"),new PortableScreenQuad("",new(0,16),new(16,16))},screenPosition:new(0,0))
                 ||field.ScreenQuads["display_blend"].Drawings[0].Material is not ShaderMaterial||field.ScreenQuads["display_blend"].Drawings[1].Material is ShaderMaterial)
                 throw new Exception("A display-blended screen quad did not take the display blend, or a mixed one did.");

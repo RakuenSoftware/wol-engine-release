@@ -108,7 +108,7 @@ public partial class FieldScene
     public MeshInstance2D ScreenWarp = null!;
     /// <summary>The screen twist's grid (see <see cref="FieldScene.SetScreenTwist"/>), drawn where the distortion is.</summary>
     public MeshInstance2D ScreenTwist = null!;
-    /// <summary>The held picture (see <see cref="FieldScene.SetScreenHold"/>), drawn over the twist.</summary>
+    /// <summary>The held picture (see <see cref="FieldScene.SetScreenHold"/>), drawn over the twist, the screen pictures and the dialogue.</summary>
     public ColorRect ScreenHold = null!;
     public Vector2 WarpAmplitude, WarpFrequency, WarpSpeed, WarpPhase;
     public WarpTransition WarpJob;

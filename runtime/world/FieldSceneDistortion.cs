@@ -157,8 +157,8 @@ public partial class FieldScene
     /// Shows the held picture: a copy of the display as last shown (the viewport's texture before this frame is drawn
     /// into it), taken when it is first held, drawn over the field at <paramref name="opacity"/> (0 to 1). A scene made to
     /// replace another holds on its first frame, so the copy is the picture the last scene left; lowering the opacity a
-    /// tick at a time dissolves it into the new one. It lies over the screen twist and under the screen layer's other
-    /// pictures, and stays until <see cref="StopScreenHold"/>. It needs a rendering device.
+    /// tick at a time dissolves it into the new one. It lies over the screen twist, the screen layer's pictures and the
+    /// dialogue, under the screen fade alone, and stays until <see cref="StopScreenHold"/>. It needs a rendering device.
     /// </summary>
     public Error SetScreenHold(float opacity)
     {
