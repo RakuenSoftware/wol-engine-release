@@ -24,3 +24,4 @@ discovers the shared extension cleanly.
 - `core/Flow/` owns typed event execution, compiled predicates/mutations, source clocks, and presentation receipts.
 - `runtime/world/IFieldPresentation.cs` and `FieldScene` own realtime scene presentation.
 - Console services (`core/PS1`, `core/PS2`, `core/SNES`) are separate portable assemblies so a game that does not target a console never references it; see [PlayStation discs](playstation_disc.md) and [SNES cartridges](snes_cartridge.md).
+- For the complete list of portable interfaces, Godot backend owners, console assemblies, and native `ClassDB` bindings, see the [v1 Interface Reference](v1_interfaces.md).
