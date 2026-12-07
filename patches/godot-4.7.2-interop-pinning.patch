@@ -1,0 +1,72 @@
+--- a/modules/mono/glue/GodotSharp/Godot.SourceGenerators.Internal/UnmanagedCallbacksGenerator.cs
++++ b/modules/mono/glue/GodotSharp/Godot.SourceGenerators.Internal/UnmanagedCallbacksGenerator.cs
+@@ -251,6 +251,8 @@
+                     source.Append("        return ret;\n");
+             }
+ 
++            foreach (var parameter in callback.Parameters)
++                if (IsByRefParameter(parameter) && IsGodotInteropStruct(parameter.Type)) source.Append("        }\n");
+             source.Append("    }\n\n");
+         }
+ 
+@@ -416,23 +418,13 @@
+     {
+         varName = $"{parameter.Name}_ptr";
+ 
++        source.Append("fixed (");
+         AppendPointerType(source, parameter.Type);
+         source.Append(' ');
+         source.Append(varName);
+-        source.Append(" = ");
+-
+-        source.Append('(');
+-        AppendPointerType(source, parameter.Type);
+-        source.Append(')');
+-
+-        if (parameter.RefKind == RefKind.In)
+-            source.Append("CustomUnsafe.ReadOnlyRefAsPointer(in ");
+-        else
+-            source.Append("CustomUnsafe.AsPointer(ref ");
+-
++        source.Append(" = &");
+         source.Append(parameter.Name);
+-
+-        source.Append(");\n");
++        source.Append(")\n        {\n");
+     }
+ 
+     private static void AppendCopyToStackAndGetPointer(StringBuilder source, IParameterSymbol parameter,
+--- a/modules/mono/glue/GodotSharp/GodotSharp/Core/NativeInterop/Marshaling.cs
++++ b/modules/mono/glue/GodotSharp/GodotSharp/Core/NativeInterop/Marshaling.cs
+@@ -262,6 +262,31 @@
+             if (size == 0)
+                 return string.Empty;
+             size -= 1; // zero at the end
++            // Event symbols, paths and most localized text need one UTF-16
++            // code unit per scalar. Avoid a UTF32 decoder/fallback allocation
++            // on every read of those native strings. Supplementary scalars and
++            // invalid input retain the standard decoder's exact behavior.
++            if (BitConverter.IsLittleEndian)
++            {
++                uint* scalars = (uint*)bytes;
++                bool basicPlane = true;
++                for (int index = 0; index < size; index++)
++                {
++                    uint scalar = scalars[index];
++                    if (scalar > 0xFFFF || scalar >= 0xD800 && scalar <= 0xDFFF)
++                    {
++                        basicPlane = false;
++                        break;
++                    }
++                }
++                if (basicPlane)
++                    return string.Create(size, (nint)bytes, static (characters, address) =>
++                    {
++                        uint* source = (uint*)address;
++                        for (int index = 0; index < characters.Length; index++)
++                            characters[index] = (char)source[index];
++                    });
++            }
+             int sizeInBytes = size * SizeOfChar32;
+             return System.Text.Encoding.UTF32.GetString(bytes, sizeInBytes);
+         }

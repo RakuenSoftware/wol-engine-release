@@ -1,25 +1,44 @@
-# Private inputs and build outputs must never enter Git.
-engine/
-private-engine/
-_private*/
-runtime/
-native/
-addons/
-managed/
-.dependen*/
-dist/
-*.zip
-*.sha256
-*.dll
-*.exe
-*.so
-*.dylib
-*.pdb
-*.cs
-*.gd
-*.gdshader
-*.gdshaderinc
-*.log
-*.pem
-.env*
+# Engine build/import outputs
+.godot/
+/native/bin/
+/.sconsign.dblite
+/build/
+/project.godot
+*.import
+*.translation
 __pycache__/
+*.pyc
+
+# Generated diagnostics remain local
+*.log
+/reports/
+/test-results/
+/coverage/
+.DS_Store
+Thumbs.db
+.cache/
+/tests/domain/obj/
+
+# Rebuilt managed API and private editor distribution
+/.dependencies/godot-api
+
+# Binary SDK release staging
+/dist/
+
+# Host-neutral managed core build output
+/core/bin/
+/core/obj/
+/core/PS1/bin/
+/core/PS1/obj/
+/core/PS2/bin/
+/core/PS2/obj/
+
+/tests/core/bin/
+/tests/core/obj/
+/tests/ps1/bin/
+/tests/ps1/obj/
+/tests/ps2/bin/
+/tests/ps2/obj/
+
+# Local tool worktrees
+.aimee/
