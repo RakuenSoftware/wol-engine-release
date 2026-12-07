@@ -11,8 +11,6 @@ public partial class FieldScene
         ScreenLayer = new CanvasLayer { Layer = 10 }; AddChild(ScreenLayer);
         ScreenWarp = new MeshInstance2D { Visible = false, Material = new ShaderMaterial { Shader = new Shader { Code = "shader_type canvas_item;render_mode unshaded;uniform sampler2D original:hint_screen_texture,repeat_disable,filter_linear;uniform sampler2D original_texels:hint_screen_texture,repeat_disable,filter_nearest;uniform vec2 amplitude;uniform vec2 frequency;uniform vec2 phase;uniform vec2 display_size;uniform vec2 offset;uniform vec2 quantum;uniform bool pinned;void vertex(){vec2 wave=sin(phase+UV*frequency)*amplitude;if(quantum.x>0.0)wave.x=floor(wave.x/quantum.x+0.001)*quantum.x;if(quantum.y>0.0)wave.y=floor(wave.y/quantum.y+0.001)*quantum.y;if(pinned){if(UV.x<0.0001||UV.x>0.9999)wave.x=0.0;if(UV.y<0.0001||UV.y>0.9999)wave.y=0.0;}VERTEX=(VERTEX+wave+offset)*display_size;}void fragment(){COLOR=quantum.x>0.0?texture(original_texels,UV):texture(original,UV);}" } } }; ScreenLayer.AddChild(ScreenWarp);
         ScreenTwist = new MeshInstance2D { Visible = false, Material = new ShaderMaterial { Shader = new Shader { Code = ScreenTwistShader } } }; ScreenLayer.AddChild(ScreenTwist);
-        ScreenHold = new ColorRect { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = new Shader { Code = ScreenHoldShader } } };
-        ScreenHold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); ScreenLayer.AddChild(ScreenHold);
         ScreenEffect = new ColorRect { Color = new(0, 0, 0, 0), MouseFilter = Control.MouseFilterEnum.Ignore }; ScreenEffect.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); ScreenLayer.AddChild(ScreenEffect);
         _screenEffectMaterials[0]??=new CanvasItemMaterial { BlendMode=CanvasItemMaterial.BlendModeEnum.Mix };
         _screenEffectMaterials[1]??=new CanvasItemMaterial { BlendMode=CanvasItemMaterial.BlendModeEnum.Add };
@@ -23,6 +21,10 @@ public partial class FieldScene
         InputPrompt.AddThemeFontSizeOverride("font_size", 11); InputPrompt.AddThemeConstantOverride("outline_size", 2);
         if (DialogueFont != null) InputPrompt.AddThemeFontOverride("font", DialogueFont); DialogueLayer.AddChild(InputPrompt);
         DialogueLayer.Resized += ResizeDialogueLayer; ResizeDialogueLayer();
+        // The held picture covers the screen pictures and the dialogue as the display last showed them; only the fade
+        // lies over it.
+        ScreenHold = new ColorRect { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = new Shader { Code = ScreenHoldShader } } };
+        ScreenHold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); ScreenLayer.AddChild(ScreenHold);
         ScreenFade = new ColorRect { Color = Colors.White, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Material = new ShaderMaterial { Shader = new Shader { Code = ScreenFadeShader } } };
         ScreenFade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); ScreenLayer.AddChild(ScreenFade);
     }
