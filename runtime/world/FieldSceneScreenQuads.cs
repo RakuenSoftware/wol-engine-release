@@ -54,11 +54,17 @@ public partial class FieldScene
         display.Active=true;display.Control.Modulate = Colors.White; display.Control.Position = screenPosition ?? Vector2.Zero; display.Control.Visible = true;
         display.ScreenPosition = screenPosition; display.Anchor.GlobalPosition = actor?.GlobalPosition ?? Vector3.Zero;
         if (!screenPosition.HasValue) _presentation?.CapturePresentationPose(display.Anchor, 1 / PresentationHz, (ulong)ActorPresentationTick, "actors", snap: true, applyVisual: false);
-        bool drawnSinceCopy=true;
+        // A display-blended drawing mixes with a copy of the screen: one is taken before it when a plain drawing has come
+        // since the last copy, or a display-blended one it overlaps, so it mixes with what lies under it as drawn.
+        bool drawnSinceCopy=true;var blendedSinceCopy=display.BlendedSinceCopy;blendedSinceCopy.Clear();
         for (int index = 0; index < drawings.Count; index++)
         {
             var quad=drawings[index];var rectangle=display.Drawings[index];
-            display.Copies[index].Visible=quad.DisplayBlend&&drawnSinceCopy;drawnSinceCopy=!quad.DisplayBlend;
+            var area=new Rect2(quad.Offset,quad.Size).Abs();
+            bool copy=quad.DisplayBlend&&(drawnSinceCopy||blendedSinceCopy.Exists(drawn=>drawn.Intersects(area)));
+            display.Copies[index].Visible=copy;
+            if (copy) { drawnSinceCopy=false;blendedSinceCopy.Clear(); }
+            if (quad.DisplayBlend) blendedSinceCopy.Add(area); else drawnSinceCopy=true;
             rectangle.Texture=quad.Texture??_screenWhiteTexture;rectangle.Modulate=quad.Tint;rectangle.FlipH=quad.FlipX;rectangle.FlipV=quad.FlipY;
             rectangle.Position=quad.Offset;rectangle.Size=quad.Size;rectangle.PivotOffset=quad.Size/2f;rectangle.Rotation=quad.Rotation;rectangle.Visible=true;
             rectangle.TextureFilter=quad.Smooth?CanvasItem.TextureFilterEnum.Linear:CanvasItem.TextureFilterEnum.ParentNode;
