@@ -205,6 +205,16 @@ public interface IPortableFieldPresentation
     bool ShowScreenPolygons(string key, IReadOnlyList<PortableScreenPolygon> polygons, IReadOnlyDictionary<string, RasterImage>? textures = null) => false;
     void HideScreenQuads(string key) { }
     void HideScreenPolygons(string key) { }
+    /// <summary>
+    /// Shows the actors <paramref name="actorIds"/> (and nothing else) through a camera of their own at
+    /// <paramref name="eye"/>, looking at <paramref name="target"/> with <paramref name="up"/> up and a vertical field of
+    /// <paramref name="fovDegrees"/>, as the screen texture <paramref name="name"/>: <paramref name="pixels"/> wide and
+    /// high, clear where no actor is drawn. Screen quads draw it by that name, as a console draws a model's close-up in a
+    /// window of its own. The actors are still drawn in the scene's own view. Calling it again moves the camera.
+    /// </summary>
+    bool ShowCameraView(string name, IReadOnlyList<string> actorIds, Vector3 eye, Vector3 target, Vector3 up, float fovDegrees, float near, float far, Vector2 pixels) => false;
+    /// <summary>Stops the camera view <paramref name="name"/> (<see cref="ShowCameraView"/>); its actors are drawn only in the scene again.</summary>
+    void HideCameraView(string name) { }
 
     void DrawLines(string key, ReadOnlySpan<PortableLine> lines, bool additive = true, uint layerMask = 1) { }
     void RegisterTexture(string id, RasterImage image) { }
