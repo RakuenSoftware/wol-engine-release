@@ -210,7 +210,8 @@ public interface IPortableFieldPresentation
     /// <paramref name="eye"/>, looking at <paramref name="target"/> with <paramref name="up"/> up and a vertical field of
     /// <paramref name="fovDegrees"/>, as the screen texture <paramref name="name"/>: <paramref name="pixels"/> wide and
     /// high, clear where no actor is drawn. Screen quads draw it by that name, as a console draws a model's close-up in a
-    /// window of its own. The actors are still drawn in the scene's own view. Calling it again moves the camera.
+    /// window of its own. The actors are still drawn in the scene's own view. Calling it again moves the camera. Each
+    /// view sees only its own actors; up to five views show at once, and a further one is refused (false).
     /// </summary>
     bool ShowCameraView(string name, IReadOnlyList<string> actorIds, Vector3 eye, Vector3 target, Vector3 up, float fovDegrees, float near, float far, Vector2 pixels) => false;
     /// <summary>Stops the camera view <paramref name="name"/> (<see cref="ShowCameraView"/>); its actors are drawn only in the scene again.</summary>
