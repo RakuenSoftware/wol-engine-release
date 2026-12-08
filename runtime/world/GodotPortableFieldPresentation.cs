@@ -1228,11 +1228,14 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
 
     private readonly Dictionary<(Texture2D Texture, NumVector4 Uv), AtlasTexture> _screenRegions = new();
 
-    /// <summary>The camera views (<see cref="ShowCameraView"/>) by name: each a viewport sharing the scene's world, its camera and the actors it shows.</summary>
-    private readonly Dictionary<string, (SubViewport View, Camera3D Camera, List<string> Actors)> _cameraViews = new(StringComparer.Ordinal);
+    /// <summary>
+    /// The camera views (<see cref="ShowCameraView"/>) by name: each a viewport sharing the scene's world, its camera,
+    /// the render layer its actors are put on (its own, which its camera alone sees) and the actors it shows.
+    /// </summary>
+    private readonly Dictionary<string, (SubViewport View, Camera3D Camera, uint Layer, List<string> Actors)> _cameraViews = new(StringComparer.Ordinal);
 
-    /// <summary>The render layer a camera view's actors are put on for its camera, which sees only that layer.</summary>
-    private const uint CameraViewLayer = 1u << 19;
+    /// <summary>The render layers camera views take, one each: layers 16 to 20.</summary>
+    private static readonly uint[] CameraViewLayers = { 1u << 19, 1u << 18, 1u << 17, 1u << 16, 1u << 15 };
 
     public bool ShowCameraView(string name, IReadOnlyList<string> actorIds, NumVector3 eye, NumVector3 target, NumVector3 up, float fovDegrees, float near, float far, NumVector2 pixels)
     {
@@ -1240,11 +1243,13 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
             || !(pixels.X >= 1f) || !(pixels.Y >= 1f) || eye == target) return false;
         if (!_cameraViews.TryGetValue(name, out var view))
         {
+            uint layer = CameraViewLayers.FirstOrDefault(free => _cameraViews.Values.All(other => other.Layer != free));
+            if (layer == 0) return false;
             var viewport = new SubViewport { Name = "CameraView", TransparentBg = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, UseHdr2D = _inner.Camera.GetViewport().UseHdr2D };
-            var camera = new Camera3D { CullMask = CameraViewLayer, KeepAspect = Camera3D.KeepAspectEnum.Height, Current = true };
+            var camera = new Camera3D { CullMask = layer, KeepAspect = Camera3D.KeepAspectEnum.Height, Current = true };
             viewport.AddChild(camera);
             _field.AddChild(viewport);
-            view = (viewport, camera, new List<string>());
+            view = (viewport, camera, layer, new List<string>());
             _cameraViews[name] = view;
         }
         view.View.World3D = _inner.Camera.GetViewport().World3D;
@@ -1256,11 +1261,11 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
         view.Camera.LookAtFromPosition(from, to, above);
         view.Camera.Fov = fovDegrees; view.Camera.Near = near; view.Camera.Far = far;
         // Its actors are put on its layer (and taken off it when it leaves them), keeping the scene's own layers.
-        foreach (string left in view.Actors.Where(id => !actorIds.Contains(id)).ToList()) { SetCameraViewLayer(left, false); view.Actors.Remove(left); }
+        foreach (string left in view.Actors.Where(id => !actorIds.Contains(id)).ToList()) { SetCameraViewLayer(left, view.Layer, false); view.Actors.Remove(left); }
         foreach (string id in actorIds)
             if (_field.Actors.ContainsKey(id))
             {
-                SetCameraViewLayer(id, true);
+                SetCameraViewLayer(id, view.Layer, true);
                 if (!view.Actors.Contains(id)) view.Actors.Add(id);
             }
         return true;
@@ -1269,21 +1274,19 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
     public void HideCameraView(string name)
     {
         if (!_cameraViews.Remove(name, out var view)) return;
-        foreach (string id in view.Actors) SetCameraViewLayer(id, false);
+        foreach (string id in view.Actors) SetCameraViewLayer(id, view.Layer, false);
         view.View.QueueFree();
     }
 
-    private void SetCameraViewLayer(string actorId, bool shown)
+    private void SetCameraViewLayer(string actorId, uint layer, bool shown)
     {
         if (_field == null || !_field.Actors.TryGetValue(actorId, out var actor)) return;
-        // Another view still showing the actor keeps it on the layer.
-        if (!shown && _cameraViews.Values.Count(view => view.Actors.Contains(actorId)) > 1) return;
         var pending = new Stack<Node>();
         pending.Push(actor);
         while (pending.Count > 0)
         {
             var node = pending.Pop();
-            if (node is VisualInstance3D visual) visual.Layers = shown ? visual.Layers | CameraViewLayer : visual.Layers & ~CameraViewLayer;
+            if (node is VisualInstance3D visual) visual.Layers = shown ? visual.Layers | layer : visual.Layers & ~layer;
             foreach (var child in node.GetChildren()) pending.Push(child);
         }
     }
