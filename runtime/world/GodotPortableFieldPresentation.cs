@@ -545,13 +545,29 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
 
     public bool SetAtmosphere(PortableAtmosphere? atmosphere) =>
         _inner.SetAtmosphere(atmosphere is { } a
-            ? new Atmosphere(ToGodot(a.SkyHigh), ToGodot(a.SkyLow), ToGodot(a.SkySmoke), ToGodot(a.Haze), a.HazeNear, a.HazeFar, a.HazeLimit, a.FireLight, a.FireReach, a.Shimmer, a.Sharpen, a.SkyHorizon)
+            ? new Atmosphere(ToGodot(a.SkyHigh), ToGodot(a.SkyLow), ToGodot(a.SkySmoke), ToGodot(a.Haze), a.HazeNear, a.HazeFar, a.HazeLimit, a.FireLight, a.FireReach, a.Shimmer, a.Sharpen, a.SkyHorizon, new Vector2(a.SkyCentre.X, a.SkyCentre.Y), a.SkyInner, a.SkyOuter, a.SkyCeiling, a.Shadows, a.BackdropRadius, a.BackdropHeight)
             : null) == Error.Ok;
 
     public void ClearEffectBillboards(string groupId)
     {
         if (!_billboards.TryGetValue(groupId, out var pool)) return;
         foreach (var node in pool) node.Visible = false;
+    }
+
+    // Model textures loaded from now on, and model pictures registered, are sampled as pixel art.
+    private bool _pixelArtModels;
+
+    public bool SetShadowCasters(IReadOnlyList<string> actorIds)
+    {
+        if (actorIds == null) return false;
+        _inner.SetShadowCasters(actorIds);
+        return true;
+    }
+
+    public bool SetPixelArtModels(bool enabled)
+    {
+        _pixelArtModels = enabled;
+        return true;
     }
 
     private GDictionary BuildTextures(IReadOnlyDictionary<string, RasterImage> textures)
@@ -561,6 +577,7 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
         {
             using var godotImage = Image.CreateFromData(img.Width, img.Height, false, Image.Format.Rgba8, img.Pixels);
             var tex = ImageTexture.CreateFromImage(godotImage);
+            if (_pixelArtModels) FieldScene.MarkPixelArt(tex);
             _fieldTextures[name] = tex;
             dict[name] = tex;
         }
@@ -1334,8 +1351,16 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
 
     public void RegisterTexture(string id, RasterImage image)
     {
-        var img = Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Pixels);
+        using var img = Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Pixels);
         _effectTextures[id] = ImageTexture.CreateFromImage(img);
+    }
+
+    public void RegisterModelTexture(string id, RasterImage image)
+    {
+        using var img = Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Pixels);
+        var texture = ImageTexture.CreateFromImage(img);
+        _effectTextures[id] = texture;
+        if (_pixelArtModels) FieldScene.MarkPixelArt(texture);
     }
 
     public void RegisterTexture(string id, Texture2D texture) => _effectTextures[id] = texture;

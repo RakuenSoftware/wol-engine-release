@@ -256,6 +256,17 @@ public readonly record struct PortableFireSmoke(
 /// what is seen through the hot air over each fire; <paramref name="Sharpen"/> (0 none, 1 strong) sharpens the scene.
 /// <paramref name="SkyHorizon"/> is where the sky's horizon lies, in degrees from the scene's own (negative below it):
 /// a camera that looks steeply down sees past the scene only below the scene's horizon, so its sky is lowered to meet it.
+/// When <paramref name="SkyOuter"/> passes <paramref name="SkyInner"/>, the sky is painted over the scene itself away from
+/// <paramref name="SkyCentre"/> (scene x and z): none within <paramref name="SkyInner"/> of it, wholly from
+/// <paramref name="SkyOuter"/> on, so ground that rises toward the horizon around a scene becomes sky. With
+/// <paramref name="SkyCeiling"/> above zero only what lies within that distance of the scene's ground plane (y = 0) is
+/// painted, so what stands or moves out there (actors, effects) is drawn as itself.
+/// <paramref name="Shadows"/> (0 none, 1 full) is how dark the shadows are that what stands in the scene casts from each
+/// fire's light, and under itself onto the ground beneath. With <paramref name="BackdropRadius"/> and
+/// <paramref name="BackdropHeight"/> above zero, the scene's panorama stands as a ring of that radius and height (scene
+/// units) around <paramref name="SkyCentre"/> on the ground plane, its picture repeated around it as many times as the
+/// panorama turns, instead of a band on the screen; it is seen past whatever stands within the ring, with soft edges
+/// over the sky, and hides with the panorama.
 /// </summary>
 public readonly record struct PortableAtmosphere(
     Rgba32 SkyHigh,
@@ -269,7 +280,14 @@ public readonly record struct PortableAtmosphere(
     float FireReach,
     float Shimmer,
     float Sharpen,
-    float SkyHorizon = 0);
+    float SkyHorizon = 0,
+    Vector2 SkyCentre = default,
+    float SkyInner = 0,
+    float SkyOuter = 0,
+    float SkyCeiling = 0,
+    float Shadows = 0,
+    float BackdropRadius = 0,
+    float BackdropHeight = 0);
 
 /// <summary>One camera-facing particle billboard to draw in a portable 3D field.</summary>
 public readonly record struct PortableBillboard(

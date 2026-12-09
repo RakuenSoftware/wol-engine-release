@@ -108,6 +108,17 @@ public interface IPortableFieldPresentation
     /// a packed 16-bit colour word does.</summary>
     bool SetGeometryTint(int weight, int ticks, PortableGeometryTintTarget target, int levels, bool packedBorrow = false) => false;
     void UpdateTexture(string textureName, RasterImage image) { }
+    /// <summary>Samples the textures of models loaded from now on, and the model pictures registered from now on
+    /// (<see cref="RegisterModelTexture"/>), as painted pixel art: a diagonal staircase of texels draws as a straight line
+    /// and texel edges are smoothed at the display's resolution, at any size (the console's affine texture addressing does
+    /// not apply to them). Sprite pictures are not. Returns false when the presentation cannot.</summary>
+    bool SetPixelArtModels(bool enabled) => false;
+    /// <summary>The actors that cast the atmosphere's shadows (<see cref="PortableAtmosphere.Shadows"/>) onto the ground,
+    /// replacing any named before (an empty list: none). Each frame each shown actor among them darkens the ground under its
+    /// model softly, less the higher it stands above the ground, leaning away from the fires that light it, so a body made
+    /// of many actors (one per bone) casts its own shape. An actor that does not exist yet or is hidden casts nothing until
+    /// it is shown. False where the presentation draws no such shadows.</summary>
+    bool SetShadowCasters(IReadOnlyList<string> actorIds) => false;
 
     // Actor transforms, physics, animation & billboard sprites
     bool SetActorPosition(string actorId, Vector3 position, bool relative = false) => false;
@@ -225,6 +236,10 @@ public interface IPortableFieldPresentation
 
     void DrawLines(string key, ReadOnlySpan<PortableLine> lines, bool additive = true, uint layerMask = 1) { }
     void RegisterTexture(string id, RasterImage image) { }
+    /// <summary>Registers a model's picture (one its polygons are drawn with) as <see cref="RegisterTexture"/> does; while
+    /// pixel-art models are on (<see cref="SetPixelArtModels"/>) the polygons drawn with it sample it as pixel art. A
+    /// picture that must stay exact (a colour table, a swatch) is registered with <see cref="RegisterTexture"/>.</summary>
+    void RegisterModelTexture(string id, RasterImage image) => RegisterTexture(id, image);
     void DrawTriangles(string key, ReadOnlySpan<PortableTriangle> triangles, uint layerMask = 1, float emissionBoost = 0f) { }
     void RemoveTriangles(string key) { }
     PortableCameraView? GetCameraView() => null;

@@ -155,6 +155,8 @@ public interface IFieldPresentation
     Error SetFireSmoke(string id, FireSmoke? effect);
     /// <summary>Lays (or replaces) the field's modern atmosphere (see <see cref="FieldScene.SetAtmosphere"/>); null removes it.</summary>
     Error SetAtmosphere(Atmosphere? atmosphere);
+    /// <summary>Names the actors that cast the atmosphere's shadows (see <see cref="FieldScene.SetShadowCasters"/>).</summary>
+    void SetShadowCasters(IReadOnlyList<string> actorIds);
     Error SetDepthFog(Color color, float near, float far, float minimumSpan = 0, bool affectBackground = true, float strength = 1, float curve = 1);
     /// <summary>A fog mixed in display values as the PS2's GS mixes it, over the unshaded textured surfaces that take fog (see <see cref="FieldScene.SetDisplayFog"/>).</summary>
     Error SetDisplayFog(Color colour, float near, float far, float nearDensity, float farDensity) => Error.Unavailable;
