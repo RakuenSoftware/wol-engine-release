@@ -205,7 +205,7 @@ public partial class FieldScene
     /// shader tells apart (a blend mode only while alpha blended, Mix for any other; Disabled cull, OpaqueOnly depth draw and
     /// Nearest filter for any other; the cut AlphaScissor, Alpha or Disabled; the billboard mode as set, its keep-scale only
     /// while billboarded).</summary>
-    private readonly record struct OrderedVariant(BaseMaterial3D.BlendModeEnum Blend, BaseMaterial3D.CullModeEnum Cull, BaseMaterial3D.DepthDrawModeEnum Depth, BaseMaterial3D.TextureFilterEnum Filter, bool Repeat, BaseMaterial3D.TransparencyEnum Cut, bool Lit, BaseMaterial3D.BillboardModeEnum Billboard, bool BillboardKeepScale, VertexColour Colour);
+    private readonly record struct OrderedVariant(BaseMaterial3D.BlendModeEnum Blend, BaseMaterial3D.CullModeEnum Cull, BaseMaterial3D.DepthDrawModeEnum Depth, BaseMaterial3D.TextureFilterEnum Filter, bool Repeat, BaseMaterial3D.TransparencyEnum Cut, bool Lit, BaseMaterial3D.BillboardModeEnum Billboard, bool BillboardKeepScale, VertexColour Colour, bool PixelArt = false);
 
     /// <summary>How an override takes the vertex colour, as its standard material does: not at all, as the display value
     /// it is stored as (sRGB vertex colour), or as a linear value made a display value.</summary>
@@ -467,7 +467,8 @@ public partial class FieldScene
             standard.ShadingMode != BaseMaterial3D.ShadingModeEnum.Unshaded,
             standard.BillboardMode,
             standard.BillboardMode != BaseMaterial3D.BillboardModeEnum.Disabled && standard.BillboardKeepScale,
-            !standard.VertexColorUseAsAlbedo ? VertexColour.None : standard.VertexColorIsSrgb ? VertexColour.Display : VertexColour.Linear);
+            !standard.VertexColorUseAsAlbedo ? VertexColour.None : standard.VertexColorIsSrgb ? VertexColour.Display : VertexColour.Linear,
+            PixelArtTextures.Marked(standard.AlbedoTexture));
         if (variant != binding.Variant)
         {
             if (!OrderedShaders.TryGetValue(variant, out var shader))
@@ -511,12 +512,13 @@ public partial class FieldScene
                         uniform float roughness = 1.0;
                         uniform float metallic = 0.0;
                         uniform float specular = 0.5;
+                        {{(variant.PixelArt ? PixelArtSampling : "")}}
                         void vertex() {
                             {{cameraFacing}}
                             UV = UV * uv1_scale.xy + uv1_offset.xy;
                         }
                         void fragment() {
-                            vec4 albedo_tex = textured ? texture(texture_albedo, UV) : vec4(1.0);
+                            vec4 albedo_tex = textured ? {{(variant.PixelArt ? "wol_pixel_art(texture_albedo, UV)" : "texture(texture_albedo, UV)")}} : vec4(1.0);
                             {{variant.Colour switch { VertexColour.None => "", VertexColour.Display => "albedo_tex *= COLOR;", _ => "albedo_tex *= vec4(wol_encode(COLOR.rgb), COLOR.a);" }}}
                             // Display values throughout (texture and colour as stored): the product is the colour shown,
                             // handed to the output space exactly (wol_shown), as it is (display space) or decoded to linear.

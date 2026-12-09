@@ -203,7 +203,7 @@ public partial class FieldScene
         string blend = soft ? ", depth_prepass_alpha, blend_mix" : !blended ? "" : material.BlendMode switch { BaseMaterial3D.BlendModeEnum.Add => ", blend_add", BaseMaterial3D.BlendModeEnum.Sub => ", blend_sub", _ => ", blend_mix" };
         string depth = fading ? ", depth_draw_always" : blended && material.DepthDrawMode == BaseMaterial3D.DepthDrawModeEnum.Disabled ? ", depth_draw_never" : "";
         string fog = material.DisableFog ? ", fog_disabled" : "";
-        string filter = material.TextureFilter is BaseMaterial3D.TextureFilterEnum.Linear or BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps ? "filter_linear" : "filter_nearest";
+        string filter = material.TextureFilter is BaseMaterial3D.TextureFilterEnum.Linear or BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps or BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic ? "filter_linear" : "filter_nearest";
         string key = $"{cull}{blend}{depth}{fog}|{filter}|{scissor}|{soft}|{material.AlphaScissorThreshold}|{fading}|{ownLight}|{actorSpecular}";
         if (VertexLightShaders.TryGetValue(key, out var shader)) return shader;
         string threshold = material.AlphaScissorThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture);

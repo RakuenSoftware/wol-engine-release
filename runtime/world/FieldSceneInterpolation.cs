@@ -74,6 +74,8 @@ public partial class FieldScene
             foreach (var entry in _particleMaterials) if (entry.Key.Blend == "add") entry.Value.SetShaderParameter(AdditiveHighlightParameter, gain);
         }
         PresentFireHighlight(headroom);
+        PresentBackdropRing();
+        PresentShadowCasters();
         if (_presentationDirty) CommitPresentationFrame();
         UpdateSpriteDepthSources();
         if (DepthCue != null || _depthCueBindings.Count != 0) PresentDepthCue();

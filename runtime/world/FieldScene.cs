@@ -42,6 +42,114 @@ public partial class FieldScene : Node3D, IFieldPresentation
         get => _textureFilter;
         set { _textureFilter = value; foreach (var material in Materials) material.TextureFilter = FilterOf(material); }
     }
+
+    /// <summary>
+    /// A panorama under a modern atmosphere (<see cref="SetAtmosphere"/>): its picture is sampled smoothly (a cubic
+    /// B-spline over its texels) and drawn over the sky behind it as land seen against the sky: a point shows where the
+    /// picture is bright at it or above it (within about half its height, a little either side, as displayed), so the
+    /// dark land and the shapes standing under its glow stay while the dark the console filled above them opens onto the
+    /// sky, and it fades out over the eighth of its height nearest its top.
+    /// </summary>
+    internal const string PanoramaSoftEdges = """
+        vec4 wol_panorama_at(sampler2D picture, vec2 uv, vec2 size) { return texture(picture, vec2(uv.x, clamp(uv.y, 0.5 / size.y, 1.0 - 0.5 / size.y))); }
+        vec4 wol_panorama_cubic(sampler2D picture, vec2 uv, vec2 size) {
+            vec2 st = uv * size - 0.5, i = floor(st), f = st - i;
+            vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;
+            vec2 w1 = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0, w2 = 1.0 - w0 - w1 - w3;
+            vec2 g0 = w0 + w1, g1 = w2 + w3;
+            vec2 p0 = (i + 0.5 - 1.0 + w1 / g0) / size, p1 = (i + 0.5 + 1.0 + w3 / g1) / size;
+            return g0.y * (g0.x * wol_panorama_at(picture, p0, size) + g1.x * wol_panorama_at(picture, vec2(p1.x, p0.y), size))
+                + g1.y * (g0.x * wol_panorama_at(picture, vec2(p0.x, p1.y), size) + g1.x * wol_panorama_at(picture, p1, size));
+        }
+        vec4 wol_panorama_soft(sampler2D picture, vec2 uv, vec2 size) {
+            vec4 colour = wol_panorama_cubic(picture, uv, size);
+            // The brightest the picture shows (as displayed) at or above this point, a little either side: the land and
+            // the shapes standing under the flames stay, the dark above them opens onto the sky.
+            float glow = 0.0;
+            for (int j = 0; j <= 11; j++) for (int i = -2; i <= 2; i++) {
+                vec2 at = uv + vec2(float(i) * 0.02 * size.y, -float(j) * 0.04 * size.y) / size;
+                if (at.y < 0.0) continue;
+                vec3 s = sqrt(max(wol_panorama_at(picture, at, size).rgb, vec3(0.0)));
+                glow = max(glow, max(s.r, max(s.g, s.b)) * (1.0 - float(j) * 0.04));
+            }
+            float edge = smoothstep(0.0, 0.125, uv.y);
+            return vec4(colour.rgb, smoothstep(0.12, 0.4, glow) * edge);
+        }
+
+        """;
+
+    /// <summary>
+    /// Pixel-art sampling (a texture marked with <see cref="PixelArtTextures.Mark"/>, drawn by a screen polygon or an ordered
+    /// model): each staircase a boundary between two colours steps along is redrawn as the straight line through it, at any
+    /// slope, anti-aliased at the screen's resolution (morphological anti-aliasing in the texture's own texels). Across the
+    /// texel edge nearest the point (one across rows, one across columns) where the colours differ, the edge is followed
+    /// both ways, up to <c>WOL_PA_REACH</c> texels, while the texels on each side keep to their side (nearer its colour than
+    /// the other's, within <c>WOL_PA_LOOSE</c>: shading along the edge does not end it). Where both ends step by one texel in
+    /// opposite ways (a staircase), the contour is the line between the middles of the two steps and the point takes the
+    /// other colour beyond it; a run ending any other way (a block's corner, a third colour) keeps its edge. Every texel
+    /// edge is blended across one screen pixel. Colours no channel of which differs by more than one step of the console's
+    /// 5-bit channels (<c>WOL_PA_SAME</c>) are one colour. The PlayStation's affine addressing does not apply.
+    /// </summary>
+    internal const string PixelArtSampling = """
+        const int WOL_PA_REACH = 8;
+        const float WOL_PA_SAME = 0.045, WOL_PA_LOOSE = 0.3;
+        float wol_pa_d(vec4 a, vec4 b) { vec4 d = abs(a - b); return max(max(d.r, d.g), max(d.b, d.a)); }
+        vec4 wol_pa_at(sampler2D picture, ivec2 c, ivec2 size) { return texelFetch(picture, clamp(c, ivec2(0), size - 1), 0); }
+        // Whether x keeps to the side of colour own against colour other.
+        bool wol_pa_side(vec4 x, vec4 own, vec4 other) { float d = wol_pa_d(x, own); return d < wol_pa_d(x, other) && d <= WOL_PA_LOOSE; }
+        // At a run's end q: -1/2 where p's side steps one texel across the edge, +1/2 where a's side steps one texel into
+        // p's row, else 0.
+        float wol_pa_turn(sampler2D picture, ivec2 size, ivec2 q, ivec2 dir, vec4 p, vec4 a) {
+            if (wol_pa_side(wol_pa_at(picture, q + dir, size), p, a) && wol_pa_side(wol_pa_at(picture, q + 2 * dir, size), a, p)) return -0.5;
+            if (wol_pa_side(wol_pa_at(picture, q, size), a, p) && wol_pa_side(wol_pa_at(picture, q - dir, size), p, a)) return 0.5;
+            return 0.0;
+        }
+        // How far (texels) the point lies on its texel's side of the contour along the edge between texel c (colour p) and
+        // its neighbour across dir (colour a): pos is the point's place along the edge from the texel's start, into its
+        // distance from the edge into the texel.
+        float wol_pa_edge(sampler2D picture, ivec2 size, ivec2 c, ivec2 dir, ivec2 along, vec4 p, vec4 a, float pos, float into) {
+            int before = 0, after = 0;
+            for (int k = 1; k <= WOL_PA_REACH; k++) {
+                ivec2 q = c - along * k;
+                if (!wol_pa_side(wol_pa_at(picture, q, size), p, a) || !wol_pa_side(wol_pa_at(picture, q + dir, size), a, p)) break;
+                before = k;
+            }
+            for (int k = 1; k <= WOL_PA_REACH; k++) {
+                ivec2 q = c + along * k;
+                if (!wol_pa_side(wol_pa_at(picture, q, size), p, a) || !wol_pa_side(wol_pa_at(picture, q + dir, size), a, p)) break;
+                after = k;
+            }
+            float hb = wol_pa_turn(picture, size, c - along * (before + 1), dir, p, a);
+            float ha = wol_pa_turn(picture, size, c + along * (after + 1), dir, p, a);
+            if (hb * ha >= 0.0) return into;
+            float x0 = -float(before), x1 = float(after) + 1.0;
+            return into - mix(hb, ha, (pos - x0) / (x1 - x0));
+        }
+        vec4 wol_pixel_art(sampler2D picture, vec2 uv) {
+            ivec2 size = textureSize(picture, 0);
+            vec2 t = uv * vec2(size);
+            vec2 at = floor(t), f = t - at;
+            ivec2 c = ivec2(at);
+            // One screen pixel in texels, along each axis.
+            vec2 w = max(fwidth(t), vec2(1e-4));
+            vec4 p = wol_pa_at(picture, c, size);
+            vec4 colour = p;
+            // The edge across rows nearest the point, then the one across columns.
+            ivec2 dv = f.y < 0.5 ? ivec2(0, -1) : ivec2(0, 1);
+            vec4 nv = wol_pa_at(picture, c + dv, size);
+            float iv = min(f.y, 1.0 - f.y);
+            float sv = wol_pa_d(nv, p) <= WOL_PA_SAME ? iv : wol_pa_edge(picture, size, c, dv, ivec2(1, 0), p, nv, f.x, iv);
+            colour = mix(nv, colour, clamp(0.5 + sv / w.y, 0.0, 1.0));
+            ivec2 dh = f.x < 0.5 ? ivec2(-1, 0) : ivec2(1, 0);
+            vec4 nh = wol_pa_at(picture, c + dh, size);
+            float ih = min(f.x, 1.0 - f.x);
+            float sh = wol_pa_d(nh, p) <= WOL_PA_SAME ? ih : wol_pa_edge(picture, size, c, dh, ivec2(0, 1), p, nh, f.y, ih);
+            colour = mix(nh, colour, clamp(0.5 + sh / w.x, 0.0, 1.0));
+            return colour;
+        }
+
+        """;
+
     /// <summary>The surfaces drawn from their texture's own level only, which keep the scene's filter without mipmaps.</summary>
     private readonly HashSet<StandardMaterial3D> _levelOnlyMaterials = new();
     private BaseMaterial3D.TextureFilterEnum FilterOf(StandardMaterial3D material) => !_levelOnlyMaterials.Contains(material) ? _textureFilter : _textureFilter switch
@@ -194,7 +302,7 @@ public partial class FieldScene : Node3D, IFieldPresentation
             string code;
             if(mode=="plane")code=vertex+"uniform sampler2D picture:source_color,filter_nearest,repeat_enable;uniform float height;uniform float camera_height_scale;uniform float world_period;uniform vec2 phase;uniform float tilt=0.0;void fragment(){vec4 ray=INV_PROJECTION_MATRIX*vec4(SCREEN_UV.x*2.0-1.0,SCREEN_UV.y*2.0-1.0,1.0,1.0);vec3 direction=(INV_VIEW_MATRIX*vec4(ray.xyz/ray.w,0.0)).xyz;vec3 eye=INV_VIEW_MATRIX[3].xyz;vec2 forward=normalize(-INV_VIEW_MATRIX[2].xz);vec3 normal=vec3(forward.x*sin(tilt),cos(tilt),forward.y*sin(tilt));float denominator=dot(direction,normal);float distance=(height+eye.y*camera_height_scale-eye.y)*normal.y/denominator;vec4 color=vec4(0.0);if(abs(denominator)>0.000001&&distance>0.0){vec2 uv=(eye.xz+direction.xz*distance)/world_period+phase;color=texture(picture,uv);}ALBEDO=wol_in(color.rgb);ALPHA=color.a;}";
             else if(mode=="gradient")code=vertex+"uniform vec4 top_color:source_color;uniform vec4 middle_color:source_color;uniform vec4 bottom_color:source_color;uniform vec2 reference_size;uniform float horizon;uniform float band_width;uniform float upper_band_width=64.0;void fragment(){float y=SCREEN_UV.y*reference_size.y;ALBEDO=y<horizon?mix(wol_in(top_color.rgb),wol_in(middle_color.rgb),clamp((y-horizon+upper_band_width)/max(upper_band_width,0.0001),0.0,1.0)):mix(wol_in(middle_color.rgb),wol_in(bottom_color.rgb),clamp((y-horizon)/band_width,0.0,1.0));}";
-            else code=vertex+"uniform sampler2D panorama:source_color,filter_linear,repeat_enable;uniform bool fill_background=false;uniform vec2 reference_size;uniform vec2 pixel_size;uniform float horizontal_offset;uniform float horizon;void fragment(){vec2 pixel=SCREEN_UV*reference_size;float y=(pixel.y-horizon+pixel_size.y)/pixel_size.y;vec4 color=vec4(0.0);if(fill_background||(y>=0.0&&y<=1.0))color=texture(panorama,vec2((pixel.x+horizontal_offset)/pixel_size.x,clamp(y,0.5/pixel_size.y,1.0-0.5/pixel_size.y)));ALBEDO=wol_in(color.rgb);ALPHA=fill_background?1.0:color.a;}";
+            else code=vertex+"uniform sampler2D panorama:source_color,filter_linear,repeat_enable;uniform bool fill_background=false;uniform bool soft_edges=false;uniform bool ring_drawn=false;uniform vec2 reference_size;uniform vec2 pixel_size;uniform float horizontal_offset;uniform float horizon;"+PanoramaSoftEdges+"void fragment(){vec2 pixel=SCREEN_UV*reference_size;float y=(pixel.y-horizon+pixel_size.y)/pixel_size.y;vec4 color=vec4(0.0);vec2 uv=vec2((pixel.x+horizontal_offset)/pixel_size.x,clamp(y,0.5/pixel_size.y,1.0-0.5/pixel_size.y));if(soft_edges){if(y>=0.0&&y<=1.0)color=wol_panorama_soft(panorama,uv,pixel_size);}else if(fill_background||(y>=0.0&&y<=1.0))color=texture(panorama,uv);ALBEDO=wol_in(color.rgb);ALPHA=ring_drawn?0.0:fill_background&&!soft_edges?1.0:color.a;}";
             if(mode=="plane")code=code.Replace("render_mode unshaded,","render_mode blend_add,unshaded,");
             // The tint works on the colour as drawn (the display value: the compatibility renderer's and display space's albedo is
             // that value, a linear output's is its decode, so it is encoded first and decoded after; a gain of one half halves the
