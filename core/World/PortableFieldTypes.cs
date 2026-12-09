@@ -341,7 +341,8 @@ public readonly record struct PortableScreenQuad(
     bool FlipV = false,
     bool Smooth = false);
 
-/// <summary>Screen-space polygon submitted to a 3D field's screen layer at a view depth.</summary>
+/// <summary>Screen-space polygon submitted to a 3D field's screen layer at a view depth. <see cref="Smooth"/> samples its
+/// picture bilinearly, as a console's effects do, where by default it is sampled nearest.</summary>
 public sealed record PortableScreenPolygon(
     Vector2[] Points,
     Vector4[] Colours,
@@ -349,7 +350,8 @@ public sealed record PortableScreenPolygon(
     string? TextureName = null,
     string Blend = "mix",
     int Order = 0,
-    float Depth = 1f);
+    float Depth = 1f,
+    bool Smooth = false);
 
 /// <summary>Screen wave distortion parameters.</summary>
 public readonly record struct PortableScreenDistortion(
