@@ -1214,7 +1214,7 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
                 "subtract" => CanvasItemMaterial.BlendModeEnum.Sub,
                 _ => CanvasItemMaterial.BlendModeEnum.Mix,
             };
-            list.Add(new ScreenPolygon(tex, corners, uvs, colors, p.Depth > 0f ? p.Depth : 1f, blend));
+            list.Add(new ScreenPolygon(tex, corners, uvs, colors, p.Depth > 0f ? p.Depth : 1f, blend, p.Smooth));
         }
         return _field.ShowScreenPolygons(key, list) == Error.Ok;
     }

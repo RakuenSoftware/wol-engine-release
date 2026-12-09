@@ -9,8 +9,9 @@ namespace Wol.Engine.World;
 /// times colour, channels up to 255 / 128 so a colour can brighten its texel, the result clamped; the colour alone without
 /// a texture), the canvas blend, and <see cref="Depth"/>: the distance along the
 /// camera's view axis, in world units, at which the polygon stands. Scene geometry nearer than that covers it; it covers
-/// geometry farther away.</summary>
-public readonly record struct ScreenPolygon(Texture2D? Texture, Vector2[] Corners, Vector2[] Uv, Color[] Colors, float Depth, CanvasItemMaterial.BlendModeEnum Blend = CanvasItemMaterial.BlendModeEnum.Mix);
+/// geometry farther away. <see cref="Smooth"/> samples its texture bilinearly, as a console's effects do, where by default
+/// it is sampled nearest.</summary>
+public readonly record struct ScreenPolygon(Texture2D? Texture, Vector2[] Corners, Vector2[] Uv, Color[] Colors, float Depth, CanvasItemMaterial.BlendModeEnum Blend = CanvasItemMaterial.BlendModeEnum.Mix, bool Smooth = false);
 
 public partial class FieldScene
 {
@@ -23,7 +24,7 @@ public partial class FieldScene
     /// <summary>The surfaces one mesh may hold (the renderer's limit).</summary>
     private const int ScreenPolygonSurfaces = 256;
     private readonly Dictionary<string, ScreenPolygonDisplay> _screenPolygons = new();
-    private readonly Dictionary<(Texture2D? Texture, CanvasItemMaterial.BlendModeEnum Blend, int Order), ShaderMaterial> _screenPolygonMaterials = new();
+    private readonly Dictionary<(Texture2D? Texture, CanvasItemMaterial.BlendModeEnum Blend, int Order, bool Smooth), ShaderMaterial> _screenPolygonMaterials = new();
 
     /// <summary>The frame last drawn in the screen layer's 320 x 224 frame, read back from the viewport (RGBA8, sRGB), or null
     /// when nothing is drawn (a headless display, a scene outside the tree, a frame off the viewport).</summary>
@@ -65,9 +66,9 @@ public partial class FieldScene
         var place = new ScreenDepthPlacement(Camera);
         for (int index = 0; index < polygons.Count;)
         {
-            // One surface per run of polygons with the same texture and blend; the runs keep the list order.
+            // One surface per run of polygons with the same texture, blend and filter; the runs keep the list order.
             var first = polygons[index]; int run = index;
-            while (run < polygons.Count && polygons[run].Texture == first.Texture && polygons[run].Blend == first.Blend) run++;
+            while (run < polygons.Count && polygons[run].Texture == first.Texture && polygons[run].Blend == first.Blend && polygons[run].Smooth == first.Smooth) run++;
             if (surfaces == ScreenPolygonSurfaces)
             {
                 if (meshes == display.Parts.Count)
@@ -83,7 +84,7 @@ public partial class FieldScene
             surfaces++;
             // Each run draws after the one before it: the renderer sorts its translucent surfaces by priority alone where
             // they stand at one depth, and not stably, so the runs take rising priorities in their list order.
-            mesh.SurfaceBegin(Mesh.PrimitiveType.Triangles, ScreenPolygonMaterial(first.Texture, first.Blend, runs++));
+            mesh.SurfaceBegin(Mesh.PrimitiveType.Triangles, ScreenPolygonMaterial(first.Texture, first.Blend, runs++, first.Smooth));
             for (; index < run; index++)
             {
                 var polygon = polygons[index];
@@ -139,19 +140,19 @@ public partial class FieldScene
     /// <summary>Vertex colour channels travel as colour x 128 / 255 in the mesh's 8-bit colours: a colour m / 128 (the console's
     /// modulation, m = 0..255) is the byte m exactly, so texel x colour is texel x m / 128 with no rounding of m.</summary>
     private const float ColourCarry = 128f / 255f, ColourMost = 255f / 128f;
-    private static readonly Dictionary<CanvasItemMaterial.BlendModeEnum, Shader> ScreenPolygonShaders = new();
+    private static readonly Dictionary<(CanvasItemMaterial.BlendModeEnum Blend, bool Smooth), Shader> ScreenPolygonShaders = new();
 
-    /// <summary>Unshaded, double-sided, texel (nearest) times vertex colour, the colour's channels allowed above 1 (up to
+    /// <summary>Unshaded, double-sided, texel (nearest, or bilinear where the polygon asks for it) times vertex colour, the colour's channels allowed above 1 (up to
     /// 255 / 128; the result clamps per channel), floored to the frame buffer's depth (<see cref="SetColourDepth"/>), depth tested without writing depth, blended as asked; the
     /// render priority keeps the runs in list order.</summary>
-    private ShaderMaterial ScreenPolygonMaterial(Texture2D? texture, CanvasItemMaterial.BlendModeEnum blend, int order)
+    private ShaderMaterial ScreenPolygonMaterial(Texture2D? texture, CanvasItemMaterial.BlendModeEnum blend, int order, bool smooth)
     {
         int priority = Math.Clamp(order, 0, 127);
-        if (_screenPolygonMaterials.TryGetValue((texture, blend, priority), out var known)) return known;
-        if (!ScreenPolygonShaders.TryGetValue(blend, out var shader))
+        if (_screenPolygonMaterials.TryGetValue((texture, blend, priority, smooth), out var known)) return known;
+        if (!ScreenPolygonShaders.TryGetValue((blend, smooth), out var shader))
         {
             string mode = blend switch { CanvasItemMaterial.BlendModeEnum.Add => "blend_add", CanvasItemMaterial.BlendModeEnum.Sub => "blend_sub", _ => "blend_mix" };
-            ScreenPolygonShaders[blend] = shader = new Shader
+            ScreenPolygonShaders[(blend, smooth)] = shader = new Shader
             {
                 // The product is made on display values (the texture sampled as stored, no colour-space decode), kept to the
                 // frame buffer's depth (floored, as a written colour keeps its top bits) and then handed to the output space.
@@ -159,7 +160,7 @@ public partial class FieldScene
                 // shows them, c x 8:
                 // shown exactly under Compatibility (wol_shown), decoded to linear where the output is linear.
                 Code = WithAffineTextures(Wol.Engine.Display.DisplaySpace.WithFunctions("shader_type spatial;\nrender_mode unshaded, cull_disabled, depth_draw_never, " + mode + ";\n" + DisplayFunction +
-                       "uniform sampler2D polygon_texture : filter_nearest;\nuniform bool textured = false;\nuniform float colour_step = 0.0;\n" +
+                       "uniform sampler2D polygon_texture : filter_" + (smooth ? "linear" : "nearest") + ";\nuniform bool textured = false;\nuniform float colour_step = 0.0;\n" +
                        "void fragment() {\n\tvec4 texel = textured ? texture(polygon_texture, UV) : vec4(1.0);\n" +
                        "\tif (textured && colour_step > 0.0) texel.rgb = floor(texel.rgb * 31.0 + 0.5) * (8.0 / 255.0);\n" +
                        "\tvec3 shown = min(texel.rgb * COLOR.rgb * (255.0 / 128.0), vec3(1.0));\n" +
@@ -172,6 +173,6 @@ public partial class FieldScene
         material.SetShaderParameter("textured", texture != null);
         material.SetShaderParameter(ColourStepParameter, ColourStep);
         if (texture != null) material.SetShaderParameter("polygon_texture", texture);
-        return _screenPolygonMaterials[(texture, blend, priority)] = material;
+        return _screenPolygonMaterials[(texture, blend, priority, smooth)] = material;
     }
 }

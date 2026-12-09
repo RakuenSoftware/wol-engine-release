@@ -80,7 +80,16 @@ public static class ScreenPolygonContracts
             int single = Surfaces();
             if (spread != 6003 || single != 11) throw new InvalidOperationException($"600 runs were not drawn over three meshes ({spread / 10} surfaces in {spread % 10}), or one run left them shown ({single / 10} in {single % 10}).");
             field.HideScreenPolygons("runs");
-            GD.Print($"WOL_SCREEN_POLYGON_CONTRACTS_PASS rejected={rejected} empty_key=1 placed={placed} ride_camera={ridden} runs_spread=1");
+            // A run of polygons keeps one material: the same picture and blend are drawn in one surface, and a polygon
+            // that asks to be sampled another way is drawn in its own.
+            if (field.ShowScreenPolygons("filters", [Quad(4) with { Texture = textureA }, Quad(4) with { Texture = textureA, Smooth = true }]) != Error.Ok) throw new InvalidOperationException("The filtered polygons were refused.");
+            int filtered = Surfaces();
+            if (filtered != 21) throw new InvalidOperationException($"Two polygons of one picture, one of them sampled bilinearly, were not drawn in two surfaces ({filtered / 10} surfaces in {filtered % 10}).");
+            if (field.ShowScreenPolygons("filters", [Quad(4) with { Texture = textureA, Smooth = true }, Quad(4) with { Texture = textureA, Smooth = true }]) != Error.Ok) throw new InvalidOperationException("The filtered polygons were refused.");
+            int one = Surfaces();
+            if (one != 11) throw new InvalidOperationException($"Two polygons of one picture, both sampled bilinearly, were not drawn in one surface ({one / 10} surfaces in {one % 10}).");
+            field.HideScreenPolygons("filters");
+            GD.Print($"WOL_SCREEN_POLYGON_CONTRACTS_PASS rejected={rejected} empty_key=1 placed={placed} ride_camera={ridden} runs_spread=1 filters_split=1");
         }
         finally { field.QueueFree(); }
     }
@@ -144,8 +153,24 @@ public static class ScreenPolygonContracts
             if (!Near(flat, .5f, 1, .25f)) throw new InvalidOperationException($"An untextured colour (.5, 1, .25) drew {flat}.");
             var bright = await Modulated(null, new Color(1.6f, .2f, 1));
             if (!Near(bright, 1, .2f, 1)) throw new InvalidOperationException($"An untextured colour (1.6, .2, 1) drew {bright}, not clamped to (1, .2, 1).");
+            // A picture sampled as the polygon asks: nearest by default, bilinear where it asks for it, as a console's
+            // effects do. Two texels side by side, red then green: nearest shows the texel the point falls in, bilinear
+            // shows the two mixed where the point lies between them.
+            using var pairImage = Image.CreateEmpty(2, 1, false, Image.Format.Rgba8);
+            pairImage.SetPixel(0, 0, new Color(1, 0, 0)); pairImage.SetPixel(1, 0, new Color(0, 1, 0));
+            var pair = ImageTexture.CreateFromImage(pairImage);
+            Vector2[] pictureUv = [Vector2.Zero, new Vector2(1, 0), new Vector2(0, 1), Vector2.One];
+            async Task<Color> Sampled(bool smooth)
+            {
+                if (field.ShowScreenPolygons("p", [new ScreenPolygon(pair, corners, pictureUv, [Colors.White, Colors.White, Colors.White, Colors.White], 5, CanvasItemMaterial.BlendModeEnum.Mix, smooth)]) != Error.Ok) throw new InvalidOperationException("Cannot show the sampled polygon.");
+                return (await Draw()).Centre;
+            }
+            var nearest = await Sampled(false);
+            if (Math.Abs(nearest.R) > .1f || Math.Abs(nearest.G - 1) > .1f) throw new InvalidOperationException($"A nearest-sampled picture drew {nearest} between its texels, not the texel there.");
+            var bilinear = await Sampled(true);
+            if (Math.Abs(bilinear.R - .5f) > .15f || Math.Abs(bilinear.G - .5f) > .15f) throw new InvalidOperationException($"A bilinear-sampled picture drew {bilinear} between its texels, not the two mixed.");
             field.HideScreenPolygons("p");
-            GD.Print("WOL_SCREEN_POLYGON_DEPTH_CONTRACTS_PASS near_covers=1 far_hidden=1 far_shows_around=1 quad_split=1 hidden=1 frustum_offset=1 colour_above_one=1 colour_clamped=1");
+            GD.Print("WOL_SCREEN_POLYGON_DEPTH_CONTRACTS_PASS near_covers=1 far_hidden=1 far_shows_around=1 quad_split=1 hidden=1 frustum_offset=1 colour_above_one=1 colour_clamped=1 sampled_nearest=1 sampled_bilinear=1");
         }
         finally { viewport.QueueFree(); }
     }
