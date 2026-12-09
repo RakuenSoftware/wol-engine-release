@@ -577,7 +577,7 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
         {
             using var godotImage = Image.CreateFromData(img.Width, img.Height, false, Image.Format.Rgba8, img.Pixels);
             var tex = ImageTexture.CreateFromImage(godotImage);
-            if (_pixelArtModels) FieldScene.MarkPixelArt(tex);
+            if (_pixelArtModels) PixelArtTextures.Mark(tex);
             _fieldTextures[name] = tex;
             dict[name] = tex;
         }
@@ -1360,7 +1360,7 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
         using var img = Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Pixels);
         var texture = ImageTexture.CreateFromImage(img);
         _effectTextures[id] = texture;
-        if (_pixelArtModels) FieldScene.MarkPixelArt(texture);
+        if (_pixelArtModels) PixelArtTextures.Mark(texture);
     }
 
     public void RegisterTexture(string id, Texture2D texture) => _effectTextures[id] = texture;

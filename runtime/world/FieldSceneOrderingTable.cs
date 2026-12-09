@@ -468,7 +468,7 @@ public partial class FieldScene
             standard.BillboardMode,
             standard.BillboardMode != BaseMaterial3D.BillboardModeEnum.Disabled && standard.BillboardKeepScale,
             !standard.VertexColorUseAsAlbedo ? VertexColour.None : standard.VertexColorIsSrgb ? VertexColour.Display : VertexColour.Linear,
-            IsPixelArt(standard.AlbedoTexture));
+            PixelArtTextures.Marked(standard.AlbedoTexture));
         if (variant != binding.Variant)
         {
             if (!OrderedShaders.TryGetValue(variant, out var shader))

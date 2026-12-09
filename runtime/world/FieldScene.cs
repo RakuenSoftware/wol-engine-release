@@ -43,13 +43,6 @@ public partial class FieldScene : Node3D, IFieldPresentation
         set { _textureFilter = value; foreach (var material in Materials) material.TextureFilter = FilterOf(material); }
     }
 
-    private const string PixelArtMeta = "wol_pixel_art";
-    /// <summary>Marks <paramref name="texture"/> as painted pixel art: the screen polygons and ordered models drawn with it
-    /// sample it as pixel art (<see cref="PixelArtSampling"/>).</summary>
-    public static void MarkPixelArt(Texture2D texture) => texture.SetMeta(PixelArtMeta, true);
-    /// <summary>Whether <paramref name="texture"/> is marked as pixel art.</summary>
-    public static bool IsPixelArt(Texture2D? texture) => texture != null && texture.HasMeta(PixelArtMeta);
-
     /// <summary>
     /// A panorama under a modern atmosphere (<see cref="SetAtmosphere"/>): its picture is sampled smoothly (a cubic
     /// B-spline over its texels) and drawn over the sky behind it as land seen against the sky: a point shows where the
@@ -86,7 +79,7 @@ public partial class FieldScene : Node3D, IFieldPresentation
         """;
 
     /// <summary>
-    /// Pixel-art sampling (a texture marked with <see cref="MarkPixelArt"/>, drawn by a screen polygon or an ordered
+    /// Pixel-art sampling (a texture marked with <see cref="PixelArtTextures.Mark"/>, drawn by a screen polygon or an ordered
     /// model): each staircase a boundary between two colours steps along is redrawn as the straight line through it, at any
     /// slope, anti-aliased at the screen's resolution (morphological anti-aliasing in the texture's own texels). Across the
     /// texel edge nearest the point (one across rows, one across columns) where the colours differ, the edge is followed

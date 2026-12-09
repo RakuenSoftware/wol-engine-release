@@ -150,8 +150,8 @@ public partial class FieldScene
     private ShaderMaterial ScreenPolygonMaterial(Texture2D? texture, CanvasItemMaterial.BlendModeEnum blend, int order, bool smooth)
     {
         int priority = Math.Clamp(order, 0, 127);
-        // A pixel-art texture (MarkPixelArt) is sampled as pixel art, whatever filter the polygon asks for.
-        bool art = IsPixelArt(texture);
+        // A pixel-art texture (PixelArtTextures.Mark) is sampled as pixel art, whatever filter the polygon asks for.
+        bool art = PixelArtTextures.Marked(texture);
         if (art) smooth = false;
         if (_screenPolygonMaterials.TryGetValue((texture, blend, priority, smooth, art), out var known)) return known;
         if (!ScreenPolygonShaders.TryGetValue((blend, smooth, art), out var shader))
