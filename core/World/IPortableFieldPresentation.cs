@@ -73,6 +73,9 @@ public interface IPortableFieldPresentation
     bool SetActorRigPose(string actorId, ReadOnlySpan<PortableBonePose> poses);
     void SetEffectBillboards(string groupId, IReadOnlyList<PortableBillboard> billboards, Func<string, RasterImage?> textureLoader);
     void ClearEffectBillboards(string groupId);
+    /// <summary>Places (or replaces) the shader fire and smoke <paramref name="id"/>; null removes it. False when the
+    /// presentation draws none or the values are not finite and positive.</summary>
+    bool SetFireSmoke(string id, PortableFireSmoke? effect) => false;
 
     void SetPointLight(int index, Vector3 position, Vector3 color, float range = 40f, float attenuation = 1f);
     void ClearPointLights();
