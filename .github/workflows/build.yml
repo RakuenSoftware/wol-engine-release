@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - 'runtime-*'
+    # A push to the release-sdk branch publishes the SDK for the commit pushed,
+    # for a publisher that may push branches but not tags.
+    branches:
+      - 'release-sdk'
   workflow_dispatch:
 permissions:
   contents: read
@@ -89,7 +93,7 @@ jobs:
           retention-days: 7
   publish:
     needs: [build]
-    if: startsWith(github.ref, 'refs/tags/runtime-') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/runtime-') || github.ref == 'refs/heads/release-sdk' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     permissions:
       contents: write
