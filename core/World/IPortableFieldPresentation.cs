@@ -76,6 +76,9 @@ public interface IPortableFieldPresentation
     /// <summary>Places (or replaces) the shader fire and smoke <paramref name="id"/>; null removes it. False when the
     /// presentation draws none or the values are not finite and positive.</summary>
     bool SetFireSmoke(string id, PortableFireSmoke? effect) => false;
+    /// <summary>Lays (or replaces) the field's modern sky, firelight, haze, shimmer and sharpening; null removes them.
+    /// False when the presentation draws none or the values are out of range.</summary>
+    bool SetAtmosphere(PortableAtmosphere? atmosphere) => false;
 
     void SetPointLight(int index, Vector3 position, Vector3 color, float range = 40f, float attenuation = 1f);
     void ClearPointLights();
