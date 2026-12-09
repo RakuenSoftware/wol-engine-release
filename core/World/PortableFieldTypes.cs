@@ -226,6 +226,24 @@ public readonly record struct PortableBoneRest(string Name, int Parent, Matrix4x
 /// <summary>One bone's local pose (position, rotation, scale) for a frame of skeletal animation.</summary>
 public readonly record struct PortableBonePose(Vector3 Position, Quaternion Rotation, Vector3 Scale);
 
+/// <summary>
+/// A procedural fire with a smoke plume rising from it, drawn by shaders: flames at the base, smoke that widens and
+/// drifts as it rises, a glow on the ground, all animated from noise and turned about the vertical to face the camera.
+/// <paramref name="Position"/> is the base in scene units; <paramref name="Width"/> is the flames' width and
+/// <paramref name="Height"/> the plume's. <paramref name="Fire"/> and <paramref name="Smoke"/> are the two colours (display
+/// values) and <paramref name="FireLevel"/> / <paramref name="SmokeLevel"/> their strengths (0 none, 1 full); 
+/// <paramref name="Seed"/> sets each effect's noise apart.
+/// </summary>
+public readonly record struct PortableFireSmoke(
+    Vector3 Position,
+    float Width,
+    float Height,
+    Rgba32 Fire,
+    Rgba32 Smoke,
+    float FireLevel,
+    float SmokeLevel,
+    int Seed);
+
 /// <summary>One camera-facing particle billboard to draw in a portable 3D field.</summary>
 public readonly record struct PortableBillboard(
     string TextureName,

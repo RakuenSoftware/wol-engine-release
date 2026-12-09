@@ -538,6 +538,11 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
         for (int i = used; i < pool.Count; i++) pool[i].Visible = false;
     }
 
+    public bool SetFireSmoke(string id, PortableFireSmoke? effect) =>
+        _inner.SetFireSmoke(id, effect is { } e
+            ? new FireSmoke(ToGodot(e.Position), e.Width, e.Height, ToGodot(e.Fire), ToGodot(e.Smoke), e.FireLevel, e.SmokeLevel, e.Seed)
+            : null) == Error.Ok;
+
     public void ClearEffectBillboards(string groupId)
     {
         if (!_billboards.TryGetValue(groupId, out var pool)) return;

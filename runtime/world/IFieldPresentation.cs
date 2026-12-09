@@ -151,6 +151,8 @@ public interface IFieldPresentation
     /// <param name="affectBackground">Whether the fog reaches the background.</param>
     /// <param name="strength">How much of the fog's colour covers the scene at <paramref name="far"/> and beyond, from 0 to 1.</param>
     /// <param name="curve">The power the fog's eased rise from <paramref name="near"/> to <paramref name="far"/> is raised to: below 1 it thickens sooner.</param>
+    /// <summary>Places (or replaces) the shader fire and smoke <paramref name="id"/> (see <see cref="FieldScene.SetFireSmoke"/>); null removes it.</summary>
+    Error SetFireSmoke(string id, FireSmoke? effect);
     Error SetDepthFog(Color color, float near, float far, float minimumSpan = 0, bool affectBackground = true, float strength = 1, float curve = 1);
     /// <summary>A fog mixed in display values as the PS2's GS mixes it, over the unshaded textured surfaces that take fog (see <see cref="FieldScene.SetDisplayFog"/>).</summary>
     Error SetDisplayFog(Color colour, float near, float far, float nearDensity, float farDensity) => Error.Unavailable;
