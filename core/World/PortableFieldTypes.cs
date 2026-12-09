@@ -244,6 +244,33 @@ public readonly record struct PortableFireSmoke(
     float SmokeLevel,
     int Seed);
 
+/// <summary>
+/// A modern look laid over a field, drawn by shaders and not by any console: a night sky behind everything, and one pass
+/// over the drawn scene that lights it from the field's shader fires (<see cref="PortableFireSmoke"/>), hazes it with
+/// distance, shimmers the air above the fires and sharpens it. <paramref name="SkyHigh"/> is the sky overhead,
+/// <paramref name="SkyLow"/> the sky at the horizon and <paramref name="SkySmoke"/> the smoke drifting across it (display
+/// values). The haze mixes <paramref name="Haze"/> in from none at <paramref name="HazeNear"/> to
+/// <paramref name="HazeLimit"/> (0 to 1) at <paramref name="HazeFar"/> (view distances in scene units); the sky takes none.
+/// <paramref name="FireLight"/> scales the fires' light (0 none, 1 doubles a surface's colour at a fire's heart) and
+/// <paramref name="FireReach"/> is how far it reaches, in flame widths. <paramref name="Shimmer"/> (0 none, 1 full) bends
+/// what is seen through the hot air over each fire; <paramref name="Sharpen"/> (0 none, 1 strong) sharpens the scene.
+/// <paramref name="SkyHorizon"/> is where the sky's horizon lies, in degrees from the scene's own (negative below it):
+/// a camera that looks steeply down sees past the scene only below the scene's horizon, so its sky is lowered to meet it.
+/// </summary>
+public readonly record struct PortableAtmosphere(
+    Rgba32 SkyHigh,
+    Rgba32 SkyLow,
+    Rgba32 SkySmoke,
+    Rgba32 Haze,
+    float HazeNear,
+    float HazeFar,
+    float HazeLimit,
+    float FireLight,
+    float FireReach,
+    float Shimmer,
+    float Sharpen,
+    float SkyHorizon = 0);
+
 /// <summary>One camera-facing particle billboard to draw in a portable 3D field.</summary>
 public readonly record struct PortableBillboard(
     string TextureName,

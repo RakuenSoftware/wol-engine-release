@@ -17,6 +17,8 @@ public readonly record struct FireSmoke(Vector3 Position, float Width, float Hei
 public partial class FieldScene
 {
     private readonly Dictionary<string, Node3D> _fireSmoke = new();
+    // Each effect as placed, which the atmosphere lights the scene from.
+    private readonly Dictionary<string, FireSmoke> _fireSmokeEffects = new();
     private static Shader? _smokeShader, _flameShader, _glowShader;
 
     private const string FireSmokeNoise = @"
@@ -40,6 +42,8 @@ instance uniform vec4 wol_fs_fire;
 instance uniform vec4 wol_fs_smoke;
 instance uniform vec2 wol_fs_level;
 instance uniform float wol_fs_seed;
+// How far above white the hottest flames, the embers and the glow reach (the display's HDR headroom; 1 without HDR).
+uniform float wol_fs_hdr = 1.0;
 ";
 
     // The quad (x -0.5..0.5, y 0..1) stood upright at the node and turned about the node's vertical to the camera.
@@ -81,9 +85,9 @@ void fragment()
     float pick = wol_fs_hash(floor(cells) + wol_fs_seed);
     vec2 spot = fract(cells) - 0.5 - (vec2(pick, fract(pick * 7.3)) - 0.5) * 0.6;
     float ember = smoothstep(0.09, 0.0, length(spot * vec2(1.0, 0.6))) * step(0.86, fract(pick * 13.1)) * (1.0 - smoothstep(0.2, 0.6, uv.y)) * wol_fs_level.x;
-    colour = mix(colour, vec3(1.0, 0.75, 0.35), ember);
+    colour = mix(colour, vec3(1.0, 0.75, 0.35) * mix(1.0, wol_fs_hdr, 0.8), ember);
     density = max(density, ember);
-    ALBEDO = wol_out(clamp(colour, 0.0, 1.0));
+    ALBEDO = wol_out(clamp(colour, 0.0, wol_fs_hdr));
     ALPHA = density * 0.92 * wol_fs_soft(SCREEN_UV, VERTEX, INV_PROJECTION_MATRIX, 0.6 * wol_fs_size.x);
 }") };
 
@@ -103,7 +107,8 @@ void fragment()
     heat *= heat;
     vec3 colour = mix(wol_fs_fire.rgb * vec3(0.55, 0.18, 0.05), wol_fs_fire.rgb, smoothstep(0.15, 0.55, heat));
     colour = mix(colour, vec3(1.0, 0.93, 0.7), smoothstep(0.65, 0.98, heat));
-    ALBEDO = wol_out(clamp(colour, 0.0, 1.0));
+    colour *= mix(1.0, wol_fs_hdr, smoothstep(0.5, 1.0, heat));
+    ALBEDO = wol_out(clamp(colour, 0.0, wol_fs_hdr));
     ALPHA = heat * 0.9 * wol_fs_level.x * wol_fs_soft(SCREEN_UV, VERTEX, INV_PROJECTION_MATRIX, 0.3 * wol_fs_size.x);
 }") };
 
@@ -116,7 +121,7 @@ void fragment()
     float r = length(UV - 0.5) * 2.0;
     float flicker = 0.75 + 0.5 * wol_fs_noise(vec2(TIME * 7.0, wol_fs_seed));
     float glow = pow(clamp(1.0 - r, 0.0, 1.0), 2.2) * flicker * wol_fs_level.x;
-    ALBEDO = wol_out(clamp(wol_fs_fire.rgb, 0.0, 1.0));
+    ALBEDO = wol_out(clamp(wol_fs_fire.rgb * mix(1.0, wol_fs_hdr, 0.5), 0.0, wol_fs_hdr));
     ALPHA = glow * 0.55;
 }") };
 
@@ -127,9 +132,10 @@ void fragment()
     public Error SetFireSmoke(string id, FireSmoke? effect)
     {
         if (_fireSmoke.Remove(id, out var previous) && IsInstanceValid(previous)) previous.QueueFree();
-        if (effect is not { } e) return Error.Ok;
+        _fireSmokeEffects.Remove(id);
+        if (effect is not { } e) { RefreshAtmosphereFires(); return Error.Ok; }
         if (!(float.IsFinite(e.Width) && float.IsFinite(e.Height) && e.Width > 0 && e.Height > 0 && float.IsFinite(e.Position.X) && float.IsFinite(e.Position.Y) && float.IsFinite(e.Position.Z)))
-            return Error.InvalidParameter;
+        { RefreshAtmosphereFires(); return Error.InvalidParameter; }
         var node = new Node3D { Name = "FireSmoke_" + id, Position = e.Position };
         float seed = (e.Seed & 0xffff) * 0.0131f;
         var reach = new Aabb(new Vector3(-e.Height, -1, -e.Height), new Vector3(e.Height * 2, e.Height * 2, e.Height * 2));
@@ -151,6 +157,9 @@ void fragment()
         Part("Glow", new PlaneMesh { Size = Vector2.One }, GlowShader(), new Vector2(e.Width, 0), new Vector3(0, 0.02f, 0), 1);
         AddChild(node);
         _fireSmoke[id] = node;
+        _fireSmokeEffects[id] = e;
+        RefreshAtmosphereFires();
+        RefreshFireHighlight();
         return Error.Ok;
     }
 }

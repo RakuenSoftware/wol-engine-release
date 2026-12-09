@@ -543,6 +543,11 @@ public sealed class GodotPortableFieldPresentation : IPortableFieldPresentation
             ? new FireSmoke(ToGodot(e.Position), e.Width, e.Height, ToGodot(e.Fire), ToGodot(e.Smoke), e.FireLevel, e.SmokeLevel, e.Seed)
             : null) == Error.Ok;
 
+    public bool SetAtmosphere(PortableAtmosphere? atmosphere) =>
+        _inner.SetAtmosphere(atmosphere is { } a
+            ? new Atmosphere(ToGodot(a.SkyHigh), ToGodot(a.SkyLow), ToGodot(a.SkySmoke), ToGodot(a.Haze), a.HazeNear, a.HazeFar, a.HazeLimit, a.FireLight, a.FireReach, a.Shimmer, a.Sharpen, a.SkyHorizon)
+            : null) == Error.Ok;
+
     public void ClearEffectBillboards(string groupId)
     {
         if (!_billboards.TryGetValue(groupId, out var pool)) return;
