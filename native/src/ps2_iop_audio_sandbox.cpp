@@ -283,12 +283,22 @@ void NativePs2IopAudioSandbox::run_kernel(const Kernel &call) {
   }
   break;
  case Library::Thbase:
-  if (call.number == 39) {  // SysClock2USec(*clock, *seconds, *microseconds)
+  switch (call.number) {
+  case 39: {  // USec2SysClock(microseconds, *clock): the system clock's own ticks for that many microseconds
+   uint64_t ticks = uint64_t(a0) * uint64_t(SystemClock) / 1000000;
+   store(a1, uint32_t(ticks), 4);
+   store(a1 + 4, uint32_t(ticks >> 32), 4);
+   break;
+  }
+  case 40: {  // SysClock2USec(*clock, *seconds, *microseconds)
    uint64_t ticks = uint64_t(load(a0, 4)) | (uint64_t(load(a0 + 4, 4)) << 32);
    uint64_t microseconds = uint64_t(double(ticks) * 1000000.0 / SystemClock);
    store(a1, uint32_t(microseconds / 1000000), 4);
    store(a2, uint32_t(microseconds % 1000000), 4);
-  } else unknown("thbase");
+   break;
+  }
+  default: unknown("thbase");
+  }
   break;
  case Library::Thevent:
   switch (call.number) {
